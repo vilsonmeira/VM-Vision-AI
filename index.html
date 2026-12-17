@@ -26,6 +26,7 @@ label{font-size:14px;color:#a9b8cc}.linha{display:flex;gap:9px;flex-wrap:wrap}.l
 .placa-item{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#0d1a2c;border:1px solid #2b4062;border-radius:11px;padding:10px;margin:7px 0}
 .placa-item button{flex:none;min-width:0;padding:9px 13px}
 input[type=range]{padding:0}
+.cam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.cam-tile{background:#0d1a2c;border:1px solid #2b4062;border-radius:12px;padding:10px}.cam-tile video{position:static;width:100%;aspect-ratio:4/3;background:#000;border-radius:9px;object-fit:cover}.live{color:#ff5252;font-weight:800}.tx-aviso{display:none;background:#5a1414;border:2px solid #ff5252;color:#fff;border-radius:12px;padding:13px;text-align:center;font-weight:800;margin:10px 0;animation:piscar .8s ease-in-out infinite}
 @media(min-width:700px){.stage{aspect-ratio:16/10}}
 </style></head><body>
 <header class="wrap"><h1>👁️ VM Vision AI</h1><p class="sub">Objetos e pessoas pela câmera do celular ou PC</p></header>
@@ -138,7 +139,34 @@ input[type=range]{padding:0}
 <div class="hist"><ul id="histPed"></ul></div>
 <div class="controls" style="margin-bottom:0"><button id="limparPed" class="sec">🗑️ Limpar histórico do pedestre</button></div>
 </div>
-<div class="card privacy"><h2>🔒 PRIVACIDADE</h2><p class="muted" style="margin:0">As imagens são analisadas <strong>no seu aparelho</strong> e não são enviadas para servidor. O app detecta objetos e conta pessoas — <strong>não identifica quem é a pessoa</strong>. Fotos e histórico ficam só no seu aparelho, se você salvar.</p></div>
+
+<div class="card" id="camerasCard"><h2>📹 CÂMERAS COMPARTILHADAS — PORTEIRO, ZELADOR E ADMINISTRADOR</h2>
+<p class="muted">Cada celular cadastrado pode virar uma câmera. O <strong>administrador</strong> cadastra câmeras e usuários e autoriza quem vê cada câmera; <strong>porteiro</strong> e <strong>zelador</strong> veem só as câmeras autorizadas para eles. A câmera só transmite quando o dono do aparelho toca em transmitir, com aviso bem visível na tela. Sem gravação automática.</p>
+<div id="camSessao" class="muted">Faça login para ver as câmeras autorizadas.</div>
+<div class="linha"><div><label>Usuário</label><input id="camUser" autocomplete="username" placeholder="Ex.: vilson"></div>
+<div><label>Senha</label><input id="camPass" type="password" autocomplete="current-password"></div></div>
+<div class="controls"><button id="camLogin">🔐 Entrar</button><button id="camLogout" class="sec" style="display:none">Sair</button></div>
+<div id="camAdmin" style="display:none">
+<h2 style="margin-top:16px">🛠️ ADMINISTRADOR</h2>
+<div class="linha"><div><label>Nome/local da câmera</label><input id="novaCamNome" placeholder="Ex.: Portão, Garagem, Loja"></div></div>
+<div class="controls"><button id="addCam">➕ Adicionar câmera (gera código)</button></div>
+<div class="linha"><div><label>Novo usuário</label><input id="novoCamUser" placeholder="Ex.: porteiro1"></div>
+<div><label>Senha do usuário</label><input id="novoCamPass" type="password"></div>
+<div><label>Papel</label><select id="novoCamPapel"><option value="porteiro">Porteiro</option><option value="zelador">Zelador</option><option value="administrador">Administrador</option></select></div></div>
+<div class="controls"><button id="addCamUser" class="sec">👤 Cadastrar usuário</button></div>
+<div id="listaCamUsers"></div>
+</div>
+<h2 style="margin-top:16px">📡 ESTE APARELHO COMO CÂMERA</h2>
+<div class="linha"><div><label>Código de pareamento da câmera</label><input id="txCodigo" placeholder="Ex.: VM-AB12CD34" style="text-transform:uppercase"></div>
+<div><label>Nome desta câmera</label><input id="txNome" placeholder="Ex.: Portão"></div></div>
+<div class="tx-aviso" id="txAviso">🔴 TRANSMITINDO AO VIVO — pessoas autorizadas estão podendo ver esta câmera</div>
+<div class="controls"><button id="txStart">📡 Transmitir esta câmera</button><button id="txStop" class="sec" disabled>⏹ Parar transmissão</button></div>
+<h2 style="margin-top:16px">🖥️ CÂMERAS AUTORIZADAS PARA VOCÊ</h2>
+<div id="camGrade" class="cam-grid"><p class="muted">Entre com seu usuário para ver as câmeras.</p></div>
+<div id="camStatus" class="muted" style="margin-top:10px"></div>
+<p class="muted">⚠️ Para valer entre aparelhos diferentes, o cadastro de usuários/câmeras deste aparelho de demonstração fica salvo localmente; o vídeo ao vivo usa a nuvem só para conectar os aparelhos (WebRTC) e o administrador deve cadastrar/autorizar no aparelho principal. Em redes diferentes, alguns roteadores bloqueiam a conexão direta sem servidor TURN — nesse caso, use a mesma rede Wi-Fi ou configure um TURN. O celular-câmera precisa ficar ligado, com a página aberta e conectado à internet; transmitir gasta bateria.</p>
+</div>
+<div class="card privacy"><h2>🔒 PRIVACIDADE</h2><p class="muted" style="margin:0">As imagens da detecção são analisadas <strong>no seu aparelho</strong>. No módulo de câmeras compartilhadas, o vídeo vai direto entre os aparelhos autorizados (WebRTC) somente quando o dono ativa a transmissão. O app detecta objetos e conta pessoas — <strong>não identifica quem é a pessoa</strong>. Fotos e histórico ficam só no seu aparelho, se você salvar.</p></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
@@ -706,5 +734,102 @@ setInterval(async()=>{
 },2000);
 $d('limparPed').onclick=()=>{if(confirm('Limpar o histórico do portão pedestre?')){histPed=[];salvarPed();listarPed();}};
 listarPed();mostrarPed();
+</script>
+
+<script>
+/* ===== Câmeras compartilhadas: papéis + WebRTC com sinalização na nuvem ===== */
+const CAM_SB='https://zeejleodbzmtvtowwhaq.supabase.co/rest/v1';
+const CAM_KEY='sb_publishable_vMyY7rBOPp2blqEnrkRZJQ_NDuQ1btd';
+const camHeaders={'apikey':CAM_KEY,'Authorization':'Bearer '+CAM_KEY,'Content-Type':'application/json','Prefer':'return=representation'};
+let camDB=JSON.parse(localStorage.getItem('vmvision_cameras_db')||'{"usuarios":[],"cameras":[]}');
+let camSessao=JSON.parse(sessionStorage.getItem('vmvision_cam_sessao')||'null');
+const camMeuId='dev-'+Math.random().toString(36).slice(2,10);
+let txStream=null,txPCs={},txPoll=null,txCodigoAtual=null,viewPCs={},viewPolls={};
+function salvarCamDB(){localStorage.setItem('vmvision_cameras_db',JSON.stringify(camDB));}
+async function hashCam(t){const b=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('vmvision:'+t));return [...new Uint8Array(b)].map(x=>x.toString(16).padStart(2,'0')).join('');}
+function camStatus(t){$d('camStatus').textContent=t;}
+function codigoCam(){return 'VM-'+Math.random().toString(36).slice(2,10).toUpperCase();}
+async function sinalEnviar(codigo,para,tipo,dados){await fetch(CAM_SB+'/vmvision_sinalizacao',{method:'POST',headers:camHeaders,body:JSON.stringify({codigo,de:camMeuId,para,tipo,dados})});}
+async function sinalLer(codigo,desde){const r=await fetch(CAM_SB+'/vmvision_sinalizacao?codigo=eq.'+encodeURIComponent(codigo)+'&id=gt.'+desde+'&order=id.asc',{headers:camHeaders});return r.ok?await r.json():[];}
+async function presenca(codigo,nome,online){await fetch(CAM_SB+'/vmvision_cameras',{method:'POST',headers:{...camHeaders,'Prefer':'resolution=merge-duplicates'},body:JSON.stringify({codigo,nome,online,atualizado_em:new Date().toISOString()})});}
+function camerasDoUsuario(u){if(!u)return[];return u.papel==='administrador'?camDB.cameras:camDB.cameras.filter(c=>(u.cameras||[]).includes(c.codigo));}
+function podeVer(u,codigo){return !!u&&(u.papel==='administrador'||(u.cameras||[]).includes(codigo));}
+function renderCameras(){
+ const u=camSessao?camDB.usuarios.find(x=>x.usuario===camSessao):null;
+ $d('camSessao').innerHTML=u?('👤 Logado como <strong>'+u.usuario+'</strong> — papel: <strong>'+u.papel+'</strong>'):(camDB.usuarios.length?'Faça login para ver as câmeras autorizadas.':'Primeiro uso: crie o usuário administrador abaixo (usuário + senha) e toque em Entrar.');
+ $d('camLogout').style.display=u?'':'none';
+ $d('camAdmin').style.display=(u&&u.papel==='administrador')?'':'none';
+ if(u&&u.papel==='administrador'){
+  $d('listaCamUsers').innerHTML=camDB.usuarios.map(x=>'<div class="placa-item"><span>👤 <strong>'+x.usuario+'</strong> — '+x.papel+(x.papel!=='administrador'?'<br><span class="muted">Câmeras: '+camDB.cameras.map(c=>'<label style="display:inline"><input type="checkbox" style="width:auto" data-autoriza="'+x.usuario+'|'+c.codigo+'" '+((x.cameras||[]).includes(c.codigo)?'checked':'')+'> '+c.nome+'</label>').join(' ')+'</span>':'')+'</span>'+(x.usuario!==u.usuario?'<button class="sec" data-revoga="'+x.usuario+'">Revogar</button>':'')+'</div>').join('')
+   +camDB.cameras.map(c=>'<div class="placa-item"><span>📹 <strong>'+c.nome+'</strong><br><span class="muted">Código: '+c.codigo+'</span></span><button class="sec" data-removecam="'+c.codigo+'">Remover</button></div>').join('');
+  document.querySelectorAll('[data-autoriza]').forEach(ch=>ch.onchange=()=>{const[usr,cod]=ch.dataset.autoriza.split('|');const x=camDB.usuarios.find(y=>y.usuario===usr);x.cameras=x.cameras||[];x.cameras=ch.checked?[...new Set([...x.cameras,cod])]:x.cameras.filter(c=>c!==cod);salvarCamDB();renderCameras();});
+  document.querySelectorAll('[data-revoga]').forEach(b=>b.onclick=()=>{camDB.usuarios=camDB.usuarios.filter(x=>x.usuario!==b.dataset.revoga);salvarCamDB();renderCameras();camStatus('Acesso revogado.');});
+  document.querySelectorAll('[data-removecam]').forEach(b=>b.onclick=()=>{camDB.cameras=camDB.cameras.filter(c=>c.codigo!==b.dataset.removecam);camDB.usuarios.forEach(x=>x.cameras=(x.cameras||[]).filter(c=>c!==b.dataset.removecam));salvarCamDB();renderCameras();});
+ }
+ const lista=camerasDoUsuario(u);
+ $d('camGrade').innerHTML=u?(lista.length?lista.map(c=>'<div class="cam-tile"><strong>📹 '+c.nome+'</strong> <span class="live" id="live-'+c.codigo+'"></span><video id="view-'+c.codigo+'" autoplay playsinline muted></video><div class="controls" style="margin-bottom:0"><button data-assistir="'+c.codigo+'">▶ Assistir</button></div></div>').join(''):'<p class="muted">Nenhuma câmera autorizada para você ainda. Peça ao administrador.</p>'):'<p class="muted">Entre com seu usuário para ver as câmeras.</p>';
+ document.querySelectorAll('[data-assistir]').forEach(b=>b.onclick=()=>assistirCam(b.dataset.assistir));
+}
+$d('camLogin').onclick=async()=>{
+ const usuario=$d('camUser').value.trim().toLowerCase(),senha=$d('camPass').value;
+ if(!usuario||!senha){camStatus('Digite usuário e senha.');return;}
+ const h=await hashCam(senha);
+ if(!camDB.usuarios.length){camDB.usuarios.push({usuario,hash:h,papel:'administrador',cameras:[]});salvarCamDB();camStatus('Administrador criado. Guarde bem a senha.');}
+ const u=camDB.usuarios.find(x=>x.usuario===usuario&&x.hash===h);
+ if(!u){camStatus('⛔ Usuário ou senha incorretos.');return;}
+ camSessao=usuario;sessionStorage.setItem('vmvision_cam_sessao',JSON.stringify(usuario));renderCameras();
+};
+$d('camLogout').onclick=()=>{camSessao=null;sessionStorage.removeItem('vmvision_cam_sessao');renderCameras();};
+$d('addCam').onclick=()=>{const nome=$d('novaCamNome').value.trim();if(!nome){camStatus('Digite o nome/local da câmera.');return;}const c={codigo:codigoCam(),nome};camDB.cameras.push(c);salvarCamDB();$d('novaCamNome').value='';renderCameras();camStatus('Câmera "'+nome+'" criada. No celular que será a câmera, digite o código '+c.codigo+' e toque em Transmitir esta câmera.');};
+$d('addCamUser').onclick=async()=>{const usuario=$d('novoCamUser').value.trim().toLowerCase(),senha=$d('novoCamPass').value,papel=$d('novoCamPapel').value;
+ if(!usuario||senha.length<4){camStatus('Usuário e senha de pelo menos 4 caracteres.');return;}
+ if(camDB.usuarios.some(x=>x.usuario===usuario)){camStatus('Esse usuário já existe.');return;}
+ camDB.usuarios.push({usuario,hash:await hashCam(senha),papel,cameras:[]});salvarCamDB();renderCameras();camStatus('Usuário '+usuario+' ('+papel+') cadastrado. Marque as câmeras que ele pode ver.');};
+const RTC_CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
+$d('txStart').onclick=async()=>{
+ const codigo=$d('txCodigo').value.trim().toUpperCase(),nome=$d('txNome').value.trim()||'Câmera';
+ if(!codigo){camStatus('Digite o código de pareamento gerado pelo administrador.');return;}
+ try{txStream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'environment',width:{ideal:640}},audio:false});}
+ catch(e){camStatus('Não consegui ligar a câmera: '+e.message);return;}
+ txCodigoAtual=codigo;$d('txAviso').style.display='block';$d('txStart').disabled=true;$d('txStop').disabled=false;
+ await presenca(codigo,nome,true);camStatus('📡 Transmitindo "'+nome+'" ('+codigo+'). Deixe esta página aberta.');
+ let desde=0;const msgs=await sinalLer(codigo,0);desde=msgs.length?msgs[msgs.length-1].id:0;
+ txPoll=setInterval(async()=>{
+  await presenca(codigo,nome,true);
+  for(const m of await sinalLer(codigo,desde)){desde=m.id;if(m.de===camMeuId)continue;
+   if(m.tipo==='offer'){const pc=new RTCPeerConnection(RTC_CFG);txPCs[m.de]=pc;
+    txStream.getTracks().forEach(t=>pc.addTrack(t,txStream));
+    pc.onicecandidate=e=>{if(e.candidate)sinalEnviar(codigo,m.de,'ice',e.candidate);};
+    await pc.setRemoteDescription(m.dados);const ans=await pc.createAnswer();await pc.setLocalDescription(ans);
+    sinalEnviar(codigo,m.de,'answer',ans);}
+   else if(m.tipo==='ice'&&txPCs[m.de]){try{await txPCs[m.de].addIceCandidate(m.dados);}catch(e){}}
+  }
+ },1200);
+};
+$d('txStop').onclick=async()=>{clearInterval(txPoll);Object.values(txPCs).forEach(pc=>pc.close());txPCs={};
+ if(txStream)txStream.getTracks().forEach(t=>t.stop());txStream=null;
+ if(txCodigoAtual)await presenca(txCodigoAtual,$d('txNome').value.trim()||'Câmera',false);
+ $d('txAviso').style.display='none';$d('txStart').disabled=false;$d('txStop').disabled=true;camStatus('Transmissão encerrada.');};
+async function assistirCam(codigo){
+ const u=camDB.usuarios.find(x=>x.usuario===camSessao);
+ if(!podeVer(u,codigo)){camStatus('⛔ Você não tem autorização para esta câmera.');return;}
+ if(viewPCs[codigo])viewPCs[codigo].close();
+ const pc=new RTCPeerConnection(RTC_CFG);viewPCs[codigo]=pc;
+ pc.ontrack=e=>{const v=$d('view-'+codigo);if(v)v.srcObject=e.streams[0];const l=$d('live-'+codigo);if(l)l.textContent='🔴 AO VIVO';};
+ pc.onicecandidate=e=>{if(e.candidate)sinalEnviar(codigo,'camera','ice',e.candidate);};
+ pc.onconnectionstatechange=()=>{if(['failed','disconnected'].includes(pc.connectionState))camStatus('⚠️ Conexão com a câmera falhou. Confira se o celular-câmera está transmitindo; em redes diferentes pode faltar servidor TURN — tente na mesma Wi-Fi ou toque em Assistir para reconectar.');};
+ pc.addTransceiver('video',{direction:'recvonly'});
+ const offer=await pc.createOffer();await pc.setLocalDescription(offer);
+ await sinalEnviar(codigo,'camera','offer',offer);camStatus('Conectando à câmera '+codigo+'...');
+ let desde=0;const msgs=await sinalLer(codigo,0);desde=msgs.length?msgs[msgs.length-1].id:0;
+ clearInterval(viewPolls[codigo]);
+ viewPolls[codigo]=setInterval(async()=>{
+  for(const m of await sinalLer(codigo,desde)){desde=m.id;if(m.de===camMeuId)continue;
+   if(m.tipo==='answer'&&m.para===camMeuId){await pc.setRemoteDescription(m.dados);}
+   else if(m.tipo==='ice'&&m.para===camMeuId){try{await pc.addIceCandidate(m.dados);}catch(e){}}
+  }
+ },1200);
+}
+renderCameras();
 </script>
 </body></html>
