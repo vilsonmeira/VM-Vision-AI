@@ -28,10 +28,23 @@ label{font-size:14px;color:#a9b8cc}.linha{display:flex;gap:9px;flex-wrap:wrap}.l
 input[type=range]{padding:0}
 .cam-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:10px}.cam-tile{background:#0d1a2c;border:1px solid #2b4062;border-radius:12px;padding:10px}.cam-tile video{position:static;width:100%;aspect-ratio:4/3;background:#000;border-radius:9px;object-fit:cover}.live{color:#ff5252;font-weight:800}.tx-aviso{display:none;background:#5a1414;border:2px solid #ff5252;color:#fff;border-radius:12px;padding:13px;text-align:center;font-weight:800;margin:10px 0;animation:piscar .8s ease-in-out infinite}
 @media(min-width:700px){.stage{aspect-ratio:16/10}}
+.abas{position:sticky;top:0;z-index:50;display:flex;gap:6px;overflow-x:auto;background:#08111f;padding:10px 0}
+.abas button{flex:1 0 auto;min-width:0;padding:12px 10px;font-size:14px;background:#142235;color:#a9b8cc;border:1px solid #2b4062}
+.abas button.ativa{background:#55d6ff;color:#04222e;border-color:#55d6ff}
+.aba{display:none}.aba.ativa{display:block}
+body:not(.eh-admin) [data-placa]{display:none!important}
 </style></head><body>
-<header class="wrap"><h1>👁️ VM Vision AI</h1><p class="sub">Objetos e pessoas pela câmera do celular ou PC</p></header>
+<header class="wrap"><h1>👁️ VM Vision AI</h1><p class="sub">Objetos e pessoas pela câmera do celular ou PC · abas por módulo v2</p></header>
 <main class="wrap">
 <div class="stage"><video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas><div id="guiaPlaca"><span>🚗 Posicione a placa aqui</span></div></div>
+<nav class="abas" role="tablist" aria-label="Módulos do VM Vision AI">
+<button data-aba="visao" class="ativa">👁️ Visão</button>
+<button data-aba="carros" id="abaBtnCarros">🚗 Portão de Carros</button>
+<button data-aba="pedestre">🚶 Portão Pedestre</button>
+<button data-aba="cameras">📹 Câmeras</button>
+<button data-aba="admin">⚙️ Administração</button>
+</nav>
+<section class="aba ativa" id="aba-visao">
 <div id="alerta">🚨 PESSOA DETECTADA!</div>
 <div class="controls">
 <button id="start">▶ Ligar câmera</button>
@@ -60,6 +73,13 @@ input[type=range]{padding:0}
 <div class="card"><h2>🕘 HISTÓRICO DE DETECÇÕES</h2><div class="hist"><ul id="historico"></ul></div>
 <div class="controls" style="margin-bottom:0"><button id="limparHist" class="sec">🗑️ Limpar histórico</button></div></div>
 
+</section>
+<section class="aba" id="aba-carros">
+<div class="card" id="carrosBloqueado" style="display:none;text-align:center">
+<h2>🔒 PORTÃO DE CARROS — ÁREA DO PORTEIRO</h2>
+<p class="muted">Esta aba é só para usuário logado como <strong>porteiro</strong> ou <strong>administrador</strong>. Faça login para ler placas e operar o portão de veículos.</p>
+<div class="controls"><button id="irLoginCarros">🔐 Fazer login</button></div>
+</div>
 <div class="card" id="portaoCard"><h2>🚗🔐 PORTÃO INTELIGENTE — PLACA DO CARRO</h2>
 <p class="muted">Aponte a câmera para a placa, dentro da guia amarela, e toque em <strong>Ler placa</strong>. A leitura é feita <strong>no aparelho</strong>. Precisão depende de luz, distância e placa limpa/retas — confira sempre o texto lido; se errar, digite manualmente.</p>
 <div class="controls">
@@ -106,6 +126,8 @@ input[type=range]{padding:0}
 <div class="controls" style="margin-bottom:0"><button id="limparPortao" class="sec">🗑️ Limpar histórico do portão</button></div>
 </div>
 
+</section>
+<section class="aba" id="aba-pedestre">
 <div class="card" id="pedestreCard"><h2>🚶🔐 PORTÃO PEDESTRE — CÓDIGO / QR</h2>
 <p class="muted">A câmera só confirma que há uma <strong>pessoa presente e enquadrada</strong> — <strong>não identifica quem é</strong> e nenhum rosto é guardado. Quem libera é o <strong>código pessoal</strong> ou o <strong>QR Code</strong> da pessoa autorizada.</p>
 <div id="rostoEstado" class="portao-estado fechado" style="font-size:17px">👤 Nenhuma pessoa detectada — ligue a câmera e fique em frente a ela</div>
@@ -140,6 +162,8 @@ input[type=range]{padding:0}
 <div class="controls" style="margin-bottom:0"><button id="limparPed" class="sec">🗑️ Limpar histórico do pedestre</button></div>
 </div>
 
+</section>
+<section class="aba" id="aba-cameras">
 <div class="card" id="camerasCard"><h2>📹 CÂMERAS COMPARTILHADAS — PORTEIRO, ZELADOR E ADMINISTRADOR</h2>
 <p class="muted">Cada celular cadastrado pode virar uma câmera. O <strong>administrador</strong> cadastra câmeras e usuários e autoriza quem vê cada câmera; <strong>porteiro</strong> e <strong>zelador</strong> veem só as câmeras autorizadas para eles. A câmera só transmite quando o dono do aparelho toca em transmitir, com aviso bem visível na tela. Sem gravação automática.</p>
 <div id="camSessao" class="muted">Faça login para ver as câmeras autorizadas.</div>
@@ -166,7 +190,13 @@ input[type=range]{padding:0}
 <div id="camStatus" class="muted" style="margin-top:10px"></div>
 <p class="muted">⚠️ Para valer entre aparelhos diferentes, o cadastro de usuários/câmeras deste aparelho de demonstração fica salvo localmente; o vídeo ao vivo usa a nuvem só para conectar os aparelhos (WebRTC) e o administrador deve cadastrar/autorizar no aparelho principal. Em redes diferentes, alguns roteadores bloqueiam a conexão direta sem servidor TURN — nesse caso, use a mesma rede Wi-Fi ou configure um TURN. O celular-câmera precisa ficar ligado, com a página aberta e conectado à internet; transmitir gasta bateria.</p>
 </div>
+</section>
+<section class="aba" id="aba-admin">
+<div class="card"><h2>⚙️ ADMINISTRAÇÃO</h2>
+<p class="muted" id="adminAviso">Entre como administrador na aba Câmeras para cadastrar câmeras, usuários (porteiro, zelador, administrador) e autorizações. O cadastro de placas autorizadas também é só do administrador; o porteiro consulta e opera o portão.</p>
+<div id="adminSlot"></div></div>
 <div class="card privacy"><h2>🔒 PRIVACIDADE</h2><p class="muted" style="margin:0">As imagens da detecção são analisadas <strong>no seu aparelho</strong>. No módulo de câmeras compartilhadas, o vídeo vai direto entre os aparelhos autorizados (WebRTC) somente quando o dono ativa a transmissão. O app detecta objetos e conta pessoas — <strong>não identifica quem é a pessoa</strong>. Fotos e histórico ficam só no seu aparelho, se você salvar.</p></div>
+</section>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
@@ -831,5 +861,60 @@ async function assistirCam(codigo){
  },1200);
 }
 renderCameras();
+</script>
+
+<script>
+/* ===== Abas por módulo + trava do Portão de Carros por papel ===== */
+function usuarioAtualVM(){
+ try{
+  const db=JSON.parse(localStorage.getItem('vmvision_cameras_db')||'{"usuarios":[]}');
+  const sessao=JSON.parse(sessionStorage.getItem('vmvision_cam_sessao')||'null');
+  return sessao?db.usuarios.find(x=>x.usuario===sessao)||null:null;
+ }catch(e){return null;}
+}
+function podePortaoCarros(u){return !!u&&(u.papel==='porteiro'||u.papel==='administrador');}
+function ehAdminVM(u){return !!u&&u.papel==='administrador';}
+function mostrarAba(nome){
+ document.querySelectorAll('.aba').forEach(a=>a.classList.toggle('ativa',a.id==='aba-'+nome));
+ document.querySelectorAll('.abas button').forEach(b=>b.classList.toggle('ativa',b.dataset.aba===nome));
+ window.scrollTo({top:0,behavior:'smooth'});
+}
+function aplicarPapeisAbas(){
+ const u=usuarioAtualVM(),admin=ehAdminVM(u),liberado=podePortaoCarros(u);
+ document.body.classList.toggle('eh-admin',admin);
+ document.getElementById('portaoCard').style.display=liberado?'':'none';
+ document.getElementById('carrosBloqueado').style.display=liberado?'none':'';
+ document.getElementById('abaBtnCarros').textContent=liberado?'🚗 Portão de Carros':'🔒 Portão de Carros';
+ // cadastro/edição de placas e controlador: só administrador
+ const nova=document.getElementById('novaPlaca');
+ if(nova&&nova.closest('.linha'))nova.closest('.linha').style.display=admin?'':'none';
+ const add=document.getElementById('addPlaca');
+ if(add&&add.closest('.controls'))add.closest('.controls').style.display=admin?'':'none';
+ const ctrl=document.getElementById('ctrlUrl'); if(ctrl)ctrl.disabled=!admin;
+ const testar=document.getElementById('testarCtrl'); if(testar)testar.disabled=!admin;
+ const aviso=document.getElementById('adminAviso');
+ if(aviso)aviso.innerHTML=admin?'Você está como <strong>administrador</strong>: cadastre câmeras, usuários e autorizações abaixo. O cadastro de placas fica na aba Portão de Carros.':'Entre como administrador na aba Câmeras para cadastrar câmeras, usuários (porteiro, zelador, administrador) e autorizações. O cadastro de placas autorizadas também é só do administrador; o porteiro consulta e opera o portão.';
+ return u;
+}
+document.querySelectorAll('.abas button').forEach(b=>b.onclick=()=>{aplicarPapeisAbas();mostrarAba(b.dataset.aba);});
+document.getElementById('irLoginCarros').onclick=()=>{mostrarAba('cameras');const el=document.getElementById('camUser');if(el)el.focus();};
+// move o painel do administrador (câmeras/usuários) para a aba Administração
+(function(){const adm=document.getElementById('camAdmin'),slot=document.getElementById('adminSlot');
+ if(adm&&slot)slot.appendChild(adm);})();
+// trava extra: cadastrar placa sem ser administrador não salva
+document.getElementById('addPlaca').addEventListener('click',e=>{
+ if(!ehAdminVM(usuarioAtualVM())){e.stopImmediatePropagation();e.preventDefault();
+  alert('🔒 Só o administrador cadastra placas. O porteiro consulta e opera o portão.');}
+},true);
+// ao logar: porteiro cai direto na aba Portão de Carros
+document.getElementById('camLogin').addEventListener('click',()=>{
+ setTimeout(()=>{const u=aplicarPapeisAbas();
+  if(u&&u.papel==='porteiro')mostrarAba('carros');
+  else if(u&&u.papel==='administrador')mostrarAba('admin');
+ },400);
+});
+document.getElementById('camLogout').addEventListener('click',()=>setTimeout(()=>{aplicarPapeisAbas();mostrarAba('visao');},100));
+aplicarPapeisAbas();
+(function(){const u=usuarioAtualVM();if(u&&u.papel==='porteiro')mostrarAba('carros');})();
 </script>
 </body></html>
