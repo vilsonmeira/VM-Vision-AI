@@ -104,6 +104,40 @@ input[type=range]{padding:0}
 <div class="hist"><ul id="histPortao"></ul></div>
 <div class="controls" style="margin-bottom:0"><button id="limparPortao" class="sec">🗑️ Limpar histórico do portão</button></div>
 </div>
+
+<div class="card" id="pedestreCard"><h2>🚶🔐 PORTÃO PEDESTRE — CÓDIGO / QR</h2>
+<p class="muted">A câmera só confirma que há uma <strong>pessoa presente e enquadrada</strong> — <strong>não identifica quem é</strong> e nenhum rosto é guardado. Quem libera é o <strong>código pessoal</strong> ou o <strong>QR Code</strong> da pessoa autorizada.</p>
+<div id="rostoEstado" class="portao-estado fechado" style="font-size:17px">👤 Nenhuma pessoa detectada — ligue a câmera e fique em frente a ela</div>
+<label>Código pessoal (4 a 6 dígitos)</label>
+<input id="codigoPed" inputmode="numeric" autocomplete="off" placeholder="••••" maxlength="6" style="font-size:26px;font-weight:800;text-align:center;letter-spacing:8px">
+<div id="resultadoPed" class="muted">Digite o código ou leia o QR Code para abrir.</div>
+<div class="controls">
+<button id="abrirPedCodigo">🚪 Abrir com código</button>
+<button id="lerQrPed" class="sec">📷 Ler QR Code pela câmera</button>
+</div>
+<h2 style="margin-top:16px">👥 PESSOAS AUTORIZADAS</h2>
+<div class="linha"><div><label>Nome</label><input id="novoNomePed" placeholder="Ex.: Maria — moradora"></div>
+<div><label>Código (4–6 dígitos)</label><input id="novoCodigoPed" inputmode="numeric" maxlength="6" placeholder="Ex.: 4821"></div></div>
+<div class="controls">
+<button id="addPed">➕ Cadastrar pessoa</button>
+<button id="gerarCodigoPed" class="sec">🎲 Gerar código</button>
+</div>
+<div id="qrPed" style="text-align:center;margin:10px 0"></div>
+<div id="listaPed"></div>
+<h2 style="margin-top:16px">🚪 PORTÃO PEDESTRE</h2>
+<div id="estadoPed" class="portao-estado fechado">🔴 PORTÃO PEDESTRE FECHADO</div>
+<div id="avisoPed" style="display:none;background:#5a1414;border:2px solid #ff5252;color:#fff;border-radius:12px;padding:13px;text-align:center;font-weight:800;margin:10px 0"></div>
+<div class="controls">
+<button id="abrirPedManual" class="sec">⬆️ Abrir (administrador)</button>
+<button id="fecharPedManual" class="sec">⬇️ Fechar</button>
+</div>
+<label>📏 Sensor de distância do pedestre: <strong id="distPedValor">— cm</strong> <span id="distPedFonte">(simulação)</span></label>
+<input type="range" id="distPedSim" min="10" max="400" value="250">
+<p class="muted">Usa o mesmo controlador do portão de carros (<code>/abrir-pedestre</code> e <code>/fechar-pedestre</code>); sem controlador, fica em <strong>simulação</strong>. Não fecha com pessoa perto do sensor e fecha sozinho após a passagem.</p>
+<h2 style="margin-top:16px">🕘 ENTRADAS, SAÍDAS E TENTATIVAS</h2>
+<div class="hist"><ul id="histPed"></ul></div>
+<div class="controls" style="margin-bottom:0"><button id="limparPed" class="sec">🗑️ Limpar histórico do pedestre</button></div>
+</div>
 <div class="card privacy"><h2>🔒 PRIVACIDADE</h2><p class="muted" style="margin:0">As imagens são analisadas <strong>no seu aparelho</strong> e não são enviadas para servidor. O app detecta objetos e conta pessoas — <strong>não identifica quem é a pessoa</strong>. Fotos e histórico ficam só no seu aparelho, se você salvar.</p></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
@@ -197,6 +231,8 @@ async function loop(ts){
   const carro=preds.find(p=>['car','truck','bus','motorcycle'].includes(p.class));
   window.__vmCarro=carro?{x:carro.bbox[0]*sx,y:carro.bbox[1]*sy,w:carro.bbox[2]*sx,h:carro.bbox[3]*sy,classe:carro.class}:null;
   const people=cont.person||0;
+  const pessoaPred=preds.find(q=>q.class==='person');
+  window.__vmPessoa=pessoaPred?{x:pessoaPred.bbox[0]*sx,y:pessoaPred.bbox[1]*sy,w:pessoaPred.bbox[2]*sx,h:pessoaPred.bbox[3]*sy,score:pessoaPred.score,quando:Date.now()}:null;
   // DOM só quando muda ou a cada 500ms (evita travar o celular redesenhando listas)
   const assinatura=preds.map(p=>p.class+Math.round(p.score*20)).join('|');
   if(assinatura!==assinaturaDom||ts-ultimoDom>500){assinaturaDom=assinatura;ultimoDom=ts;
@@ -386,6 +422,7 @@ function mostrarEstado(){
     abrindo:['🟡 ABRINDO…','movendo'],fechando:['🟡 FECHANDO…','movendo']};
   el.textContent=mapa[estadoPortao][0]+(cfgPortao.ctrl?'':' (simulação)');
   el.className='portao-estado '+mapa[estadoPortao][1];
+  window.__vmDistanciaCm=distanciaCm;
   $p('distValor').textContent=Math.round(distanciaCm)+' cm';
   $p('distFonte').textContent=distReal?'(sensor do controlador)':'(simulação — arraste o controle)';
   const perto=distanciaCm<cfgPortao.limite;
@@ -471,5 +508,203 @@ setInterval(async()=>{
 },2000);
 $p('limparPortao').onclick=()=>{if(confirm('Limpar o histórico de entradas e saídas?')){histPortao=[];salvarPortao();listarPlacas();}};
 marcarCfg();listarPlacas();mostrarEstado();
+</script>
+
+<script>
+// ===== 🚶 Portão pedestre: código/QR + pessoa presente (SEM identificação facial) =====
+const $d=id=>document.getElementById(id);
+let pessoasPed=JSON.parse(localStorage.getItem('vmvision_pedestre_pessoas')||'[]'); // {nome,hash,ativo}
+let histPed=JSON.parse(localStorage.getItem('vmvision_pedestre_hist')||'[]');
+let estadoPed='fechado',distPedCm=250,distPedReal=false,passouPed=false,qrLendo=false;
+function salvarPed(){localStorage.setItem('vmvision_pedestre_pessoas',JSON.stringify(pessoasPed));
+ localStorage.setItem('vmvision_pedestre_hist',JSON.stringify(histPed.slice(0,200)));}
+async function hashCodigo(cod){
+ const buf=await crypto.subtle.digest('SHA-256',new TextEncoder().encode('vmvision-pedestre:'+cod));
+ return [...new Uint8Array(buf)].map(b=>b.toString(16).padStart(2,'0')).join('');
+}
+function anunciarPed(texto){$d('resultadoPed').textContent=texto;
+ if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(texto);u.lang='pt-BR';speechSynthesis.cancel();speechSynthesis.speak(u);}}
+function apitarPed(){try{const ac=new (window.AudioContext||window.webkitAudioContext)();
+ const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=520;o.connect(g);g.connect(ac.destination);
+ g.gain.setValueAtTime(.25,ac.currentTime);o.start();o.stop(ac.currentTime+.5);}catch(e){}}
+function pessoaPresente(){
+ const p=window.__vmPessoa,video=document.getElementById('video');
+ if(!p||Date.now()-p.quando>2500||!video.videoWidth)return false;
+ const cx=(p.x+p.w/2)/video.videoWidth;         // enquadrada: perto do centro
+ return p.h>video.videoHeight*.18&&cx>.2&&cx<.8&&p.score>=.5;
+}
+function mostrarPed(){
+ const el=$d('estadoPed');
+ const mapa={fechado:['🔴 PORTÃO PEDESTRE FECHADO','fechado'],aberto:['🟢 PORTÃO PEDESTRE ABERTO','aberto'],
+  abrindo:['🟡 ABRINDO…','movendo'],fechando:['🟡 FECHANDO…','movendo']};
+ const cfg=JSON.parse(localStorage.getItem('vmvision_portao_cfg')||'{}');
+ el.textContent=mapa[estadoPed][0]+(cfg.ctrl?'':' (simulação)');
+ el.className='portao-estado '+mapa[estadoPed][1];
+ $d('distPedValor').textContent=Math.round(distPedCm)+' cm';
+ $d('distPedFonte').textContent=distPedReal?'(sensor do controlador)':'(simulação — arraste o controle)';
+ const limite=cfg.limite||80,perto=distPedCm<limite;
+ $d('avisoPed').style.display=perto?'block':'none';
+ if(perto)$d('avisoPed').textContent='⚠️ PESSOA/OBSTÁCULO A '+Math.round(distPedCm)+' cm — fechamento bloqueado por segurança!';
+ const presente=pessoaPresente();
+ const r=$d('rostoEstado');
+ r.textContent=presente?'🟢 Pessoa presente e enquadrada — pode digitar o código ou mostrar o QR'
+  :'👤 Nenhuma pessoa detectada — ligue a câmera e fique em frente a ela';
+ r.className='portao-estado '+(presente?'aberto':'fechado');r.style.fontSize='17px';
+}
+function listarPed(){
+ $d('listaPed').innerHTML=pessoasPed.length?pessoasPed.map((x,i)=>
+  '<div class="placa-item"><div><strong>'+x.nome+'</strong><br><span class="muted">código ••••'+(x.ativo===false?' • revogado':' • autorizado')+'</span></div>'+
+  '<span><button class="sec" data-qr="'+i+'">📱 QR</button> <button class="sec" data-rev="'+i+'">'+(x.ativo===false?'✅':'🚫')+'</button> <button class="sec" data-del="'+i+'">🗑️</button></span></div>').join('')
+  :'<p class="muted">Nenhuma pessoa cadastrada. Cadastre acima para gerar código e QR.</p>';
+ $d('listaPed').querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>{
+  if(confirm('Remover '+pessoasPed[b.dataset.del].nome+' do cadastro?')){
+   pessoasPed.splice(b.dataset.del,1);salvarPed();listarPed();}});
+ $d('listaPed').querySelectorAll('button[data-rev]').forEach(b=>b.onclick=()=>{
+  const x=pessoasPed[b.dataset.rev];x.ativo=x.ativo===false?true:false;salvarPed();listarPed();
+  anunciarPed(x.ativo?'Código de '+x.nome+' reativado.':'Código de '+x.nome+' revogado.');});
+ $d('listaPed').querySelectorAll('button[data-qr]').forEach(b=>b.onclick=async()=>{
+  const x=pessoasPed[b.dataset.qr];
+  const codigo=prompt('Digite o código de '+x.nome+' para gerar o QR (o código não fica guardado no aparelho):');
+  if(!codigo)return;
+  if(await hashCodigo(codigo.trim())!==x.hash){alert('Código não confere com o cadastro de '+x.nome+'.');return;}
+  mostrarQrPed(x.nome,codigo.trim());});
+ $d('histPed').innerHTML=histPed.slice(0,50).map(h=>'<li>'+h.quando+' — <strong>'+h.nome+'</strong> '+h.evento+'</li>').join('')
+  ||'<li class="muted">Sem registros ainda.</li>';
+}
+async function mostrarQrPed(nome,codigo){
+ const caixa=$d('qrPed');
+ caixa.innerHTML='<p class="muted">Gerando QR de '+nome+'…</p>';
+ try{
+  if(!window.QRCode)await new Promise((res,rej)=>{const sc=document.createElement('script');
+   sc.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+  caixa.innerHTML='<div style="display:inline-block;background:#fff;padding:14px;border-radius:14px"><div id="qrPedImg"></div></div>'+
+   '<p class="muted">QR de <strong>'+nome+'</strong> — a pessoa salva esta imagem no celular e mostra para a câmera do portão. Não compartilhe: quem tem o QR abre o portão.</p>';
+  new QRCode(document.getElementById('qrPedImg'),{text:'VMPEDESTRE:'+codigo,width:220,height:220});
+ }catch(e){caixa.innerHTML='<p class="muted">Não consegui gerar o QR (sem internet?). O código continua valendo digitado.</p>';}
+}
+$d('gerarCodigoPed').onclick=()=>{
+ $d('novoCodigoPed').value=String(Math.floor(1000+Math.random()*900000)).slice(0,6);};
+$d('addPed').onclick=async()=>{
+ const nome=$d('novoNomePed').value.trim(),codigo=$d('novoCodigoPed').value.trim();
+ if(!nome){alert('Informe o nome da pessoa.');return;}
+ if(!/^\d{4,6}$/.test(codigo)){alert('O código precisa ter de 4 a 6 dígitos.');return;}
+ const hash=await hashCodigo(codigo);
+ if(pessoasPed.some(x=>x.hash===hash)){alert('Esse código já está em uso por outra pessoa. Gere outro.');return;}
+ pessoasPed.push({nome,hash,ativo:true,criadaEm:new Date().toISOString()}); // código NÃO é guardado, só o hash
+ $d('novoNomePed').value='';$d('novoCodigoPed').value='';
+ salvarPed();listarPed();mostrarQrPed(nome,codigo);
+ anunciarPed(nome+' cadastrado(a). Código e QR prontos para entregar à pessoa.');
+};
+async function validarCodigoPed(codigo,origem){
+ codigo=(codigo||'').trim();
+ if(!/^\d{4,6}$/.test(codigo)){
+  anunciarPed('⛔ Código inválido: use de 4 a 6 dígitos.');apitarPed();return;}
+ if(!pessoaPresente()){
+  anunciarPed('👤 Fique em frente à câmera primeiro: preciso ver uma pessoa presente para abrir.');
+  apitarPed();return;}
+ const hash=await hashCodigo(codigo);
+ const pessoa=pessoasPed.find(x=>x.hash===hash&&x.ativo!==false);
+ if(!pessoa){
+  histPed.unshift({nome:'desconhecido',evento:'tentativa recusada ('+origem+')',quando:new Date().toLocaleString('pt-BR')});
+  salvarPed();listarPed();apitarPed();
+  anunciarPed('⛔ Código não autorizado. Portão pedestre não abre.');
+  return;
+ }
+ const ultimo=histPed.find(h=>h.nome===pessoa.nome&&(h.evento==='entrou'||h.evento==='saiu'));
+ const evento=(ultimo&&ultimo.evento==='entrou')?'saiu':'entrou';
+ histPed.unshift({nome:pessoa.nome,evento,quando:new Date().toLocaleString('pt-BR')});
+ salvarPed();listarPed();
+ anunciarPed('✅ Bem-vindo(a), '+pessoa.nome+'! Abrindo o portão pedestre.');
+ abrirPed(pessoa.nome);
+}
+$d('abrirPedCodigo').onclick=()=>{validarCodigoPed($d('codigoPed').value,'código');$d('codigoPed').value='';};
+$d('codigoPed').addEventListener('keydown',e=>{if(e.key==='Enter')$d('abrirPedCodigo').click();});
+async function lerQrPed(){
+ const video=document.getElementById('video');
+ if(!video.videoWidth){alert('Ligue a câmera primeiro.');return;}
+ if(qrLendo)return;qrLendo=true;
+ anunciarPed('📷 Mostre o QR Code para a câmera…');
+ try{
+  if(!window.jsQR)await new Promise((res,rej)=>{const sc=document.createElement('script');
+   sc.src='https://cdn.jsdelivr.net/npm/jsqr@1.4.0/dist/jsQR.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+  const c=document.createElement('canvas'),x=c.getContext('2d',{willReadFrequently:true});
+  const inicio=Date.now();
+  const tentar=()=>{
+   if(Date.now()-inicio>20000){qrLendo=false;anunciarPed('Não consegui ler o QR. Aproxime, melhore a luz ou digite o código.');return;}
+   c.width=video.videoWidth;c.height=video.videoHeight;
+   x.drawImage(video,0,0);
+   const img=x.getImageData(0,0,c.width,c.height);
+   const r=jsQR(img.data,c.width,c.height);
+   if(r&&r.data){
+    qrLendo=false;
+    const m=r.data.match(/^VMPEDESTRE:(\d{4,6})$/);
+    if(m)validarCodigoPed(m[1],'QR');
+    else{apitarPed();anunciarPed('⛔ QR não reconhecido neste portão.');}
+    return;
+   }
+   setTimeout(tentar,250);
+  };
+  tentar();
+ }catch(e){qrLendo=false;anunciarPed('A leitura de QR falhou (sem internet para baixar o leitor?). Digite o código.');}
+}
+$d('lerQrPed').onclick=lerQrPed;
+async function comandoPed(acao){
+ const cfg=JSON.parse(localStorage.getItem('vmvision_portao_cfg')||'{}');
+ if(!cfg.ctrl)return true; // simulação
+ try{
+  const r=await fetch(cfg.ctrl.replace(/\/$/,'')+'/'+acao+'-pedestre',{method:'POST'});
+  if(!r.ok)throw new Error(r.status);
+  return true;
+ }catch(e){
+  anunciarPed('❌ Não consegui falar com o controlador do portão ('+e.message+').');
+  return false;
+ }
+}
+async function abrirPed(motivo){
+ if(estadoPed==='aberto'||estadoPed==='abrindo')return;
+ if(!await comandoPed('abrir'))return;
+ estadoPed='abrindo';passouPed=false;mostrarPed();
+ setTimeout(()=>{estadoPed='aberto';mostrarPed();anunciarPed('Portão pedestre aberto. Pode passar.');},1800);
+}
+async function fecharPed(motivo){
+ if(estadoPed==='fechado'||estadoPed==='fechando')return;
+ const cfg=JSON.parse(localStorage.getItem('vmvision_portao_cfg')||'{}');
+ if(distPedCm<(cfg.limite||80)){
+  mostrarPed();apitarPed();
+  anunciarPed('⚠️ Não vou fechar: pessoa ou obstáculo a '+Math.round(distPedCm)+' centímetros do sensor.');
+  return;
+ }
+ if(!await comandoPed('fechar'))return;
+ estadoPed='fechando';mostrarPed();anunciarPed('Fechando o portão pedestre.');
+ setTimeout(()=>{estadoPed='fechado';mostrarPed();anunciarPed('Portão pedestre fechado.');},1800);
+}
+$d('abrirPedManual').onclick=()=>abrirPed('administrador');
+$d('fecharPedManual').onclick=()=>fecharPed('administrador');
+$d('distPedSim').oninput=e=>{if(!distPedReal){distPedCm=+e.target.value;mostrarPed();}};
+async function lerDistanciaPed(){
+ const cfg=JSON.parse(localStorage.getItem('vmvision_portao_cfg')||'{}');
+ if(!cfg.ctrl){distPedReal=false;return;}
+ for(const rota of ['/distancia-pedestre','/distancia']){
+  try{
+   const r=await fetch(cfg.ctrl.replace(/\/$/,'')+rota);
+   const t=await r.text();let v=NaN;
+   try{v=parseFloat(JSON.parse(t).distancia_cm);}catch(e){v=parseFloat(t);}
+   if(isFinite(v)&&v>0){distPedCm=v;distPedReal=true;return;}
+  }catch(e){}
+ }
+ distPedReal=false;
+}
+setInterval(async()=>{
+ await lerDistanciaPed();
+ const cfg=JSON.parse(localStorage.getItem('vmvision_portao_cfg')||'{}');
+ const perto=distPedCm<(cfg.limite||80);
+ if(estadoPed==='aberto'&&perto)passouPed=true;
+ if(estadoPed==='aberto'&&passouPed&&!perto&&cfg.autoFechar!==false){
+  passouPed=false;fecharPed('passagem concluída');
+ }
+ mostrarPed();
+},2000);
+$d('limparPed').onclick=()=>{if(confirm('Limpar o histórico do portão pedestre?')){histPed=[];salvarPed();listarPed();}};
+listarPed();mostrarPed();
 </script>
 </body></html>
