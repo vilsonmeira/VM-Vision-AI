@@ -14,11 +14,23 @@ ul{margin:0;padding-left:20px;line-height:1.7}.muted{color:#a9b8cc}.privacy{bord
 #alerta{display:none;background:#5a1414;border:2px solid #ff5252;color:#fff;border-radius:14px;padding:16px;text-align:center;font-size:20px;font-weight:800;margin:10px 0;animation:piscar .7s ease-in-out infinite}
 @keyframes piscar{50%{opacity:.55}}
 .hist{max-height:220px;overflow:auto;font-size:14px}
+
+input,select{width:100%;padding:13px;border-radius:11px;border:1px solid #2b4062;background:#0d1a2c;color:#fff;font-size:16px;margin:5px 0}
+label{font-size:14px;color:#a9b8cc}.linha{display:flex;gap:9px;flex-wrap:wrap}.linha>*{flex:1;min-width:130px}
+#guiaPlaca{position:absolute;left:12%;right:12%;top:58%;height:20%;border:3px dashed #ffd54d;border-radius:12px;display:none;pointer-events:none}
+#guiaPlaca span{position:absolute;top:-26px;left:0;background:#ffd54d;color:#222;font-weight:800;padding:2px 10px;border-radius:8px;font-size:13px}
+.portao-estado{font-size:22px;font-weight:800;text-align:center;padding:14px;border-radius:14px;background:#0d1a2c;border:2px solid #2b4062}
+.portao-estado.aberto{border-color:#1f7a4d;color:#7ee2a8}.portao-estado.fechado{border-color:#ff5252;color:#ff9a9a}
+.portao-estado.movendo{border-color:#ffd54d;color:#ffd54d}
+#avisoPortao{display:none;background:#5a1414;border:2px solid #ff5252;color:#fff;border-radius:12px;padding:13px;text-align:center;font-weight:800;margin:10px 0}
+.placa-item{display:flex;justify-content:space-between;gap:8px;align-items:center;background:#0d1a2c;border:1px solid #2b4062;border-radius:11px;padding:10px;margin:7px 0}
+.placa-item button{flex:none;min-width:0;padding:9px 13px}
+input[type=range]{padding:0}
 @media(min-width:700px){.stage{aspect-ratio:16/10}}
 </style></head><body>
 <header class="wrap"><h1>👁️ VM Vision AI</h1><p class="sub">Objetos e pessoas pela câmera do celular ou PC</p></header>
 <main class="wrap">
-<div class="stage"><video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas></div>
+<div class="stage"><video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas><div id="guiaPlaca"><span>🚗 Posicione a placa aqui</span></div></div>
 <div id="alerta">🚨 PESSOA DETECTADA!</div>
 <div class="controls">
 <button id="start">▶ Ligar câmera</button>
@@ -46,6 +58,52 @@ ul{margin:0;padding-left:20px;line-height:1.7}.muted{color:#a9b8cc}.privacy{bord
 <div class="card"><h2>📋 REGISTRO DO DIA</h2><div id="registro" class="muted">Nada registrado ainda hoje.</div></div>
 <div class="card"><h2>🕘 HISTÓRICO DE DETECÇÕES</h2><div class="hist"><ul id="historico"></ul></div>
 <div class="controls" style="margin-bottom:0"><button id="limparHist" class="sec">🗑️ Limpar histórico</button></div></div>
+
+<div class="card" id="portaoCard"><h2>🚗🔐 PORTÃO INTELIGENTE — PLACA DO CARRO</h2>
+<p class="muted">Aponte a câmera para a placa, dentro da guia amarela, e toque em <strong>Ler placa</strong>. A leitura é feita <strong>no aparelho</strong>. Precisão depende de luz, distância e placa limpa/retas — confira sempre o texto lido; se errar, digite manualmente.</p>
+<div class="controls">
+<button id="lerPlaca">🔎 Ler placa pela câmera</button>
+<button id="guiaBtn" class="sec">🎯 Guia da placa: desligada</button>
+</div>
+<label>Placa lida ou digitada (ABC1234 ou Mercosul ABC1D23)</label>
+<input id="placaLida" placeholder="Ex.: ABC1D23" maxlength="8" style="text-transform:uppercase;font-size:22px;font-weight:800;text-align:center;letter-spacing:2px">
+<div id="resultadoPlaca" class="muted">Nenhuma placa verificada ainda.</div>
+<div class="controls">
+<button id="verificarPlaca" class="sec">✅ Verificar no cadastro</button>
+<button id="registrarPassagem" class="sec">📝 Registrar entrada/saída</button>
+</div>
+<h2 style="margin-top:16px">📋 PLACAS AUTORIZADAS</h2>
+<div class="linha"><div><label>Placa</label><input id="novaPlaca" placeholder="ABC1D23" maxlength="8" style="text-transform:uppercase"></div>
+<div><label>Dono / veículo</label><input id="novoDono" placeholder="Ex.: Vilson — carro branco"></div></div>
+<div class="controls"><button id="addPlaca">➕ Cadastrar placa autorizada</button></div>
+<label>🔎 Localizar placa no sistema</label>
+<input id="buscaPlaca" placeholder="Digite parte da placa ou do dono">
+<div id="listaPlacas"></div>
+<h2 style="margin-top:16px">🚪 PORTÃO</h2>
+<div id="estadoPortao" class="portao-estado fechado">🔴 PORTÃO FECHADO</div>
+<div id="avisoPortao"></div>
+<div class="controls">
+<button id="abrirPortao">⬆️ Abrir portão</button>
+<button id="fecharPortao" class="sec">⬇️ Fechar portão</button>
+</div>
+<div class="controls">
+<button id="autoAbrir" class="sec">🤖 Abrir sozinho p/ placa autorizada: desligado</button>
+<button id="confirmarAbrir" class="sec">✋ Pedir confirmação antes: ligado</button>
+</div>
+<label>📏 Sensor de distância: <strong id="distValor">— cm</strong> <span id="distFonte">(simulação)</span></label>
+<input type="range" id="distSim" min="10" max="400" value="250">
+<div class="linha"><div><label>Limite de segurança (cm) — não fecha abaixo disso</label><input type="number" id="distLimite" value="80" min="10" max="300"></div>
+<div><label>Fechar sozinho após passar</label><select id="autoFechar"><option value="1">Ligado</option><option value="0">Desligado</option></select></div></div>
+<h2 style="margin-top:16px">🔌 CONTROLADOR DO PORTÃO (hardware)</h2>
+<p class="muted">Para o portão real: controlador ESP32/relé na rede local que receba <code>/abrir</code>, <code>/fechar</code> e responda <code>/distancia</code> (JSON <code>{"distancia_cm":123}</code> ou só o número), com sensor ultrassônico (ex.: HC-SR04). Sem controlador, fica em <strong>simulação</strong>. Atenção: página HTTPS pode bloquear chamada para endereço HTTP local — nesse caso use o controlador com HTTPS ou abra o app na rede local.</p>
+<label>Endereço do controlador</label>
+<input id="ctrlUrl" placeholder="Ex.: http://192.168.0.50">
+<div class="controls"><button id="testarCtrl" class="sec">🔌 Testar conexão</button></div>
+<div id="ctrlStatus" class="muted">Modo simulação (nenhum controlador configurado).</div>
+<h2 style="margin-top:16px">🕘 ENTRADAS E SAÍDAS</h2>
+<div class="hist"><ul id="histPortao"></ul></div>
+<div class="controls" style="margin-bottom:0"><button id="limparPortao" class="sec">🗑️ Limpar histórico do portão</button></div>
+</div>
 <div class="card privacy"><h2>🔒 PRIVACIDADE</h2><p class="muted" style="margin:0">As imagens são analisadas <strong>no seu aparelho</strong> e não são enviadas para servidor. O app detecta objetos e conta pessoas — <strong>não identifica quem é a pessoa</strong>. Fotos e histórico ficam só no seu aparelho, se você salvar.</p></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
@@ -136,6 +194,8 @@ async function loop(ts){
    ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(x,Math.max(0,y-th),ctx.measureText(label).width+12,th);
    ctx.fillStyle='#04222e';ctx.fillText(label,x+6,Math.max(th-6,y-6));});
   const cont={};preds.forEach(p=>cont[p.class]=(cont[p.class]||0)+1);
+  const carro=preds.find(p=>['car','truck','bus','motorcycle'].includes(p.class));
+  window.__vmCarro=carro?{x:carro.bbox[0]*sx,y:carro.bbox[1]*sy,w:carro.bbox[2]*sx,h:carro.bbox[3]*sy,classe:carro.class}:null;
   const people=cont.person||0;
   // DOM só quando muda ou a cada 500ms (evita travar o celular redesenhando listas)
   const assinatura=preds.map(p=>p.class+Math.round(p.score*20)).join('|');
@@ -206,4 +266,210 @@ $('limparHist').onclick=()=>{historico=[];registro={dia:hoje(),contagens:{},pess
 let promptInstalar=null;
 window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;$('instalar').style.display='';});
 $('instalar').onclick=async()=>{if(promptInstalar){promptInstalar.prompt();await promptInstalar.userChoice;promptInstalar=null;$('instalar').style.display='none';}};
-</script></body></html>
+</script>
+<script>
+// ===== 🚗 Portão inteligente: placa, cadastro, portão e sensor de distância =====
+const $p=id=>document.getElementById(id);
+function normalizarPlaca(t){
+  t=(t||'').toUpperCase().replace(/[^A-Z0-9]/g,'');
+  // correções comuns do OCR nas posições de letra/número
+  const corrL={'0':'O','1':'I','5':'S','8':'B','2':'Z','6':'G'};
+  const corrN={'O':'0','Q':'0','I':'1','L':'1','Z':'2','S':'5','B':'8','G':'6','A':'4'};
+  if(t.length>7)t=t.slice(0,7);
+  if(t.length===7){
+    let a=t.split('');
+    [0,1,2].forEach(i=>{if(corrL[a[i]])a[i]=corrL[a[i]];});
+    // posição 4: número (antiga) ou letra (Mercosul) — manter; 3,5,6 números
+    [3,5,6].forEach(i=>{if(corrN[a[i]])a[i]=corrN[a[i]];});
+    t=a.join('');
+  }
+  return t;
+}
+function placaValida(t){return /^[A-Z]{3}[0-9][A-Z0-9][0-9]{2}$/.test(t);}
+let placas=JSON.parse(localStorage.getItem('vmvision_placas')||'[]');
+let histPortao=JSON.parse(localStorage.getItem('vmvision_portao_hist')||'[]');
+let cfgPortao=JSON.parse(localStorage.getItem('vmvision_portao_cfg')||'{}');
+cfgPortao=Object.assign({autoAbrir:false,confirmar:true,limite:80,autoFechar:true,ctrl:''},cfgPortao);
+let estadoPortao='fechado',distanciaCm=250,distReal=false,ultimaPlacaOk=null,passouCarro=false;
+function salvarPortao(){localStorage.setItem('vmvision_placas',JSON.stringify(placas));
+ localStorage.setItem('vmvision_portao_hist',JSON.stringify(histPortao.slice(0,200)));
+ localStorage.setItem('vmvision_portao_cfg',JSON.stringify(cfgPortao));}
+function anunciar(texto){ // voz sempre no portão (segurança), se houver síntese
+  $p('resultadoPlaca').textContent=texto;
+  if('speechSynthesis' in window){const u=new SpeechSynthesisUtterance(texto);u.lang='pt-BR';speechSynthesis.cancel();speechSynthesis.speak(u);}
+}
+function buscarPlaca(placa){return placas.find(x=>x.placa===placa&&x.ativo!==false);}
+function listarPlacas(){
+  const q=($p('buscaPlaca').value||'').toUpperCase();
+  const lista=placas.filter(x=>!q||x.placa.includes(q)||(x.dono||'').toUpperCase().includes(q));
+  $p('listaPlacas').innerHTML=lista.length?lista.map(x=>
+   '<div class="placa-item"><div><strong style="font-size:18px;letter-spacing:1px">'+x.placa+'</strong><br><span class="muted">'+(x.dono||'sem dono')+(x.ativo===false?' • desativada':' • autorizada')+'</span></div>'+
+   '<button class="sec" data-placa="'+x.placa+'">🗑️</button></div>').join('')
+   :'<p class="muted">Nenhuma placa encontrada. Cadastre acima.</p>';
+  $p('listaPlacas').querySelectorAll('button[data-placa]').forEach(b=>b.onclick=()=>{
+    if(confirm('Remover a placa '+b.dataset.placa+' do cadastro?')){
+      placas=placas.filter(x=>x.placa!==b.dataset.placa);salvarPortao();listarPlacas();}});
+  $p('histPortao').innerHTML=histPortao.slice(0,50).map(h=>'<li>'+h.quando+' — <strong>'+h.placa+'</strong> '+h.evento+(h.dono?' ('+h.dono+')':'')+'</li>').join('')||'<li class="muted">Sem entradas registradas.</li>';
+}
+$p('buscaPlaca').oninput=listarPlacas;
+$p('addPlaca').onclick=()=>{
+  const placa=normalizarPlaca($p('novaPlaca').value);
+  if(!placaValida(placa)){alert('Placa inválida. Use ABC1234 ou Mercosul ABC1D23.');return;}
+  if(placas.some(x=>x.placa===placa)){alert('Essa placa já está cadastrada.');return;}
+  placas.push({placa,dono:$p('novoDono').value.trim(),ativo:true,criadaEm:new Date().toISOString()});
+  $p('novaPlaca').value='';$p('novoDono').value='';salvarPortao();listarPlacas();
+  anunciar('Placa '+placa+' cadastrada e autorizada.');
+};
+let guiaLigada=false;
+$p('guiaBtn').onclick=e=>{guiaLigada=!guiaLigada;$p('guiaPlaca').style.display=guiaLigada?'block':'none';
+ e.target.textContent='🎯 Guia da placa: '+(guiaLigada?'ligada':'desligada');e.target.className=guiaLigada?'on':'sec';};
+async function lerPlacaOCR(){
+  const video=document.getElementById('video');
+  if(!video.videoWidth){alert('Ligue a câmera primeiro.');return;}
+  $p('resultadoPlaca').textContent='🔎 Lendo a placa… segure firme.';
+  // recorte: carro detectado (parte inferior) ou guia central
+  const vw=video.videoWidth,vh=video.videoHeight;let rx,ry,rw,rh;
+  const carro=window.__vmCarro;
+  if(carro&&carro.w>vw*.15){rx=carro.x;ry=carro.y+carro.h*.45;rw=carro.w;rh=carro.h*.55;}
+  else{rx=vw*.12;ry=vh*.58;rw=vw*.76;rh=vh*.20;}
+  const c=document.createElement('canvas');c.width=900;c.height=Math.round(900*rh/rw);
+  const x=c.getContext('2d');x.filter='grayscale(1) contrast(1.6) brightness(1.1)';
+  x.drawImage(video,rx,ry,rw,rh,0,0,c.width,c.height);
+  try{
+    if(!window.Tesseract){
+      await new Promise((res,rej)=>{const sc=document.createElement('script');
+        sc.src='https://cdn.jsdelivr.net/npm/tesseract.js@5/dist/tesseract.min.js';
+        sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
+    }
+    const r=await Tesseract.recognize(c,'eng',{tessedit_char_whitelist:'ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789'});
+    const bruto=(r.data.text||'').toUpperCase();
+    const achou=bruto.replace(/[^A-Z0-9]/g,' ').split(/\s+/).map(normalizarPlaca).find(placaValida)
+      ||normalizarPlaca(bruto);
+    const conf=Math.round(r.data.confidence||0);
+    $p('placaLida').value=achou;
+    if(placaValida(achou)){verificarPlacaAtual('Leitura com '+conf+'% de confiança. ');}
+    else anunciar('Não consegui ler uma placa válida (confiança '+conf+'%). Aproxime, melhore a luz ou digite manualmente.');
+  }catch(e){anunciar('A leitura automática falhou (sem internet para baixar o leitor?). Digite a placa manualmente.');}
+}
+$p('lerPlaca').onclick=lerPlacaOCR;
+function verificarPlacaAtual(prefixo){
+  const placa=normalizarPlaca($p('placaLida').value);$p('placaLida').value=placa;
+  if(!placaValida(placa)){anunciar((prefixo||'')+'Placa inválida: confira o texto (ABC1234 ou ABC1D23).');return null;}
+  const cad=buscarPlaca(placa);
+  if(cad){ultimaPlacaOk={placa,dono:cad.dono};
+    anunciar((prefixo||'')+'✅ Placa '+placa+' AUTORIZADA'+(cad.dono?' — '+cad.dono:'')+'.');
+    if(cfgPortao.autoAbrir&&estadoPortao==='fechado'){
+      if(!cfgPortao.confirmar||confirm('Placa autorizada '+placa+'. Abrir o portão?'))abrirPortao('placa '+placa);
+    }
+  }else{ultimaPlacaOk=null;
+    anunciar((prefixo||'')+'⛔ Placa '+placa+' NÃO está no cadastro. Portão não abre.');
+    apitarPortao();
+  }
+  return cad;
+}
+$p('verificarPlaca').onclick=()=>verificarPlacaAtual('');
+$p('registrarPassagem').onclick=()=>{
+  const placa=normalizarPlaca($p('placaLida').value);
+  if(!placaValida(placa)){alert('Informe uma placa válida primeiro.');return;}
+  const cad=buscarPlaca(placa);
+  const ultimo=histPortao.find(h=>h.placa===placa);
+  const evento=(ultimo&&ultimo.evento==='entrou')?'saiu':'entrou';
+  histPortao.unshift({placa,evento,dono:cad?cad.dono:'desconhecida',quando:new Date().toLocaleString('pt-BR')});
+  salvarPortao();listarPlacas();anunciar('Registrado: '+placa+' '+evento+'.');
+};
+function apitarPortao(){try{const ac=new (window.AudioContext||window.webkitAudioContext)();
+ const o=ac.createOscillator(),g=ac.createGain();o.frequency.value=520;o.connect(g);g.connect(ac.destination);
+ g.gain.setValueAtTime(.25,ac.currentTime);o.start();o.stop(ac.currentTime+.5);}catch(e){}}
+function mostrarEstado(){
+  const el=$p('estadoPortao');
+  const mapa={fechado:['🔴 PORTÃO FECHADO','fechado'],aberto:['🟢 PORTÃO ABERTO','aberto'],
+    abrindo:['🟡 ABRINDO…','movendo'],fechando:['🟡 FECHANDO…','movendo']};
+  el.textContent=mapa[estadoPortao][0]+(cfgPortao.ctrl?'':' (simulação)');
+  el.className='portao-estado '+mapa[estadoPortao][1];
+  $p('distValor').textContent=Math.round(distanciaCm)+' cm';
+  $p('distFonte').textContent=distReal?'(sensor do controlador)':'(simulação — arraste o controle)';
+  const perto=distanciaCm<cfgPortao.limite;
+  $p('avisoPortao').style.display=perto?'block':'none';
+  if(perto)$p('avisoPortao').textContent='⚠️ OBSTÁCULO A '+Math.round(distanciaCm)+' cm — fechamento bloqueado por segurança!';
+}
+async function comandoCtrl(acao){
+  if(!cfgPortao.ctrl)return true; // simulação
+  try{
+    const r=await fetch(cfgPortao.ctrl.replace(/\/$/,'')+'/'+acao,{method:'POST'});
+    if(!r.ok)throw new Error(r.status);
+    $p('ctrlStatus').textContent='✅ Comando /'+acao+' enviado ao controlador.';
+    return true;
+  }catch(e){
+    $p('ctrlStatus').textContent='❌ Não consegui falar com o controlador ('+e.message+'). Confira endereço, rede e HTTPS/HTTP.';
+    return false;
+  }
+}
+async function abrirPortao(motivo){
+  if(estadoPortao==='aberto'||estadoPortao==='abrindo')return;
+  if(!await comandoCtrl('abrir'))return;
+  estadoPortao='abrindo';passouCarro=false;mostrarEstado();
+  anunciar('Abrindo o portão'+(motivo?' — '+motivo:'')+'.');
+  setTimeout(()=>{estadoPortao='aberto';mostrarEstado();anunciar('Portão aberto. Pode passar.');},2500);
+}
+async function fecharPortao(motivo){
+  if(estadoPortao==='fechado'||estadoPortao==='fechando')return;
+  if(distanciaCm<cfgPortao.limite){
+    mostrarEstado();apitarPortao();
+    anunciar('⚠️ Não vou fechar: obstáculo a '+Math.round(distanciaCm)+' centímetros do sensor.');
+    return;
+  }
+  if(!await comandoCtrl('fechar'))return;
+  estadoPortao='fechando';mostrarEstado();anunciar('Fechando o portão'+(motivo?' — '+motivo:'')+'.');
+  setTimeout(()=>{estadoPortao='fechado';mostrarEstado();anunciar('Portão fechado.');},2500);
+}
+$p('abrirPortao').onclick=()=>abrirPortao('botão');
+$p('fecharPortao').onclick=()=>fecharPortao('botão');
+function marcarCfg(){
+  $p('autoAbrir').textContent='🤖 Abrir sozinho p/ placa autorizada: '+(cfgPortao.autoAbrir?'ligado':'desligado');
+  $p('autoAbrir').className=cfgPortao.autoAbrir?'on':'sec';
+  $p('confirmarAbrir').textContent='✋ Pedir confirmação antes: '+(cfgPortao.confirmar?'ligado':'desligado');
+  $p('confirmarAbrir').className=cfgPortao.confirmar?'on':'sec';
+  $p('distLimite').value=cfgPortao.limite;$p('autoFechar').value=cfgPortao.autoFechar?'1':'0';
+  $p('ctrlUrl').value=cfgPortao.ctrl;
+}
+$p('autoAbrir').onclick=()=>{cfgPortao.autoAbrir=!cfgPortao.autoAbrir;salvarPortao();marcarCfg();};
+$p('confirmarAbrir').onclick=()=>{cfgPortao.confirmar=!cfgPortao.confirmar;salvarPortao();marcarCfg();};
+$p('distLimite').onchange=e=>{cfgPortao.limite=Math.max(10,+e.target.value||80);salvarPortao();mostrarEstado();};
+$p('autoFechar').onchange=e=>{cfgPortao.autoFechar=e.target.value==='1';salvarPortao();};
+$p('distSim').oninput=e=>{if(!distReal){distanciaCm=+e.target.value;mostrarEstado();}};
+$p('ctrlUrl').onchange=e=>{cfgPortao.ctrl=e.target.value.trim();salvarPortao();mostrarEstado();
+ $p('ctrlStatus').textContent=cfgPortao.ctrl?'Controlador configurado. Toque em Testar conexão.':'Modo simulação (nenhum controlador configurado).';};
+$p('testarCtrl').onclick=async()=>{
+  cfgPortao.ctrl=$p('ctrlUrl').value.trim();salvarPortao();
+  if(!cfgPortao.ctrl){$p('ctrlStatus').textContent='Informe o endereço do controlador primeiro.';return;}
+  $p('ctrlStatus').textContent='Testando…';
+  const ok=await lerDistanciaCtrl(true);
+  $p('ctrlStatus').textContent=ok?'✅ Controlador respondeu! Sensor a '+Math.round(distanciaCm)+' cm.'
+    :'❌ Sem resposta do controlador. Confira endereço/rede; página HTTPS pode bloquear HTTP local.';
+  mostrarEstado();
+};
+async function lerDistanciaCtrl(forcar){
+  if(!cfgPortao.ctrl)return false;
+  try{
+    const r=await fetch(cfgPortao.ctrl.replace(/\/$/,'')+'/distancia');
+    const t=await r.text();let v=NaN;
+    try{v=parseFloat(JSON.parse(t).distancia_cm);}catch(e){v=parseFloat(t);}
+    if(isFinite(v)&&v>0){distanciaCm=v;distReal=true;return true;}
+  }catch(e){}
+  if(forcar)distReal=false;
+  return false;
+}
+// sensor: ler do controlador a cada 2s; segurança e fechamento automático
+setInterval(async()=>{
+  if(cfgPortao.ctrl)await lerDistanciaCtrl(false);
+  const perto=distanciaCm<cfgPortao.limite;
+  if(estadoPortao==='aberto'&&perto)passouCarro=true; // carro no vão do portão
+  if(estadoPortao==='aberto'&&passouCarro&&!perto&&cfgPortao.autoFechar){
+    passouCarro=false;fecharPortao('carro passou e o sensor liberou');
+  }
+  mostrarEstado();
+},2000);
+$p('limparPortao').onclick=()=>{if(confirm('Limpar o histórico de entradas e saídas?')){histPortao=[];salvarPortao();listarPlacas();}};
+marcarCfg();listarPlacas();mostrarEstado();
+</script>
+</body></html>
