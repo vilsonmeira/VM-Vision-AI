@@ -1,68 +1,162 @@
 <!DOCTYPE html><html lang="pt-BR"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>VM Vision AI — objetos e pessoas pela câmera</title><meta name="description" content="Detecção de objetos e contagem de pessoas pela câmera, com processamento no aparelho.">
+<title>VM Vision AI — objetos e pessoas pela câmera</title><meta name="description" content="Detecção de objetos e contagem de pessoas pela câmera, com voz, foto, alerta e histórico — tudo no aparelho.">
+<link rel="manifest" href="manifest.webmanifest"><link rel="icon" href="icon.svg"><meta name="theme-color" content="#08111f">
 <style>*{box-sizing:border-box}body{margin:0;font-family:system-ui,sans-serif;background:#08111f;color:#e8eef7}
 header{padding:16px}h1{margin:0;color:#55d6ff;font-size:26px}.sub{color:#cfd8e3;margin:4px 0 0}
-.wrap{max-width:900px;margin:auto;padding:0 14px 30px}.stage{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:3/4;max-height:68dvh;width:100%}
+.wrap{max-width:900px;margin:auto;padding:0 14px 30px}.stage{position:relative;background:#000;border-radius:18px;overflow:hidden;aspect-ratio:3/4;max-height:62dvh;width:100%}
 video,canvas{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
-.controls{display:flex;flex-wrap:wrap;gap:9px;margin:14px 0}button{flex:1;min-width:140px;border:0;border-radius:12px;padding:15px;font-size:16px;font-weight:700;background:#55d6ff;color:#04222e;cursor:pointer}
-button.sec{background:#142235;color:#e8eef7;border:1px solid #2b4062}button:disabled{opacity:.5}
+.controls{display:flex;flex-wrap:wrap;gap:9px;margin:12px 0}button{flex:1;min-width:140px;border:0;border-radius:12px;padding:14px;font-size:15px;font-weight:700;background:#55d6ff;color:#04222e;cursor:pointer}
+button.sec{background:#142235;color:#e8eef7;border:1px solid #2b4062}button.on{background:#1f7a4d;color:#fff;border:1px solid #1f7a4d}button:disabled{opacity:.5}
 .card{background:#142235;border-radius:14px;padding:14px;margin:10px 0}.card h2{margin:0 0 8px;color:#55d6ff;font-size:16px}
 ul{margin:0;padding-left:20px;line-height:1.7}.muted{color:#a9b8cc}.privacy{border:1px solid #1f7a4d}
+.chips{display:flex;flex-wrap:wrap;gap:7px}.chip{background:#0d1a2c;border:1px solid #2b4062;border-radius:999px;padding:6px 13px;font-size:14px}
+.chip.fruta{border-color:#ffb020;color:#ffd27e}
+#alerta{display:none;background:#5a1414;border:2px solid #ff5252;color:#fff;border-radius:14px;padding:16px;text-align:center;font-size:20px;font-weight:800;margin:10px 0;animation:piscar .7s ease-in-out infinite}
+@keyframes piscar{50%{opacity:.55}}
+.hist{max-height:220px;overflow:auto;font-size:14px}
 @media(min-width:700px){.stage{aspect-ratio:16/10}}
 </style></head><body>
 <header class="wrap"><h1>👁️ VM Vision AI</h1><p class="sub">Objetos e pessoas pela câmera do celular ou PC</p></header>
 <main class="wrap">
 <div class="stage"><video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas></div>
+<div id="alerta">🚨 PESSOA DETECTADA!</div>
 <div class="controls">
 <button id="start">▶ Ligar câmera</button>
 <button id="pause" class="sec" disabled>⏸ Pausar</button>
 <button id="switch" class="sec" disabled>🔄 Trocar câmera</button>
-<button id="eco" class="sec">🔋 Modo econômico: desligado</button>
+<button id="foto" class="sec" disabled>📸 Foto com caixas</button>
 </div>
-<div class="card"><h2>DETECÇÕES</h2><div id="status" class="muted">Toque em Ligar câmera e permita o acesso. O modelo de IA carrega na primeira vez.</div><ul id="list"></ul></div>
-<div class="card privacy"><h2>🔒 PRIVACIDADE</h2><p class="muted" style="margin:0">As imagens são analisadas <strong>no seu aparelho</strong> e não são enviadas para servidor. O app detecta objetos e conta pessoas — <strong>não identifica quem é a pessoa</strong> nem guarda fotos.</p></div>
+<div class="controls">
+<button id="voz" class="sec">🔊 Voz: desligada</button>
+<button id="vigia" class="sec">🚨 Alerta de pessoa: desligado</button>
+<button id="horti" class="sec">🍎 Modo hortifruti: desligado</button>
+</div>
+<div class="controls">
+<button id="modo" class="sec">🎯 Modo: normal</button>
+<button id="brilho" class="sec">🌙 Brilho: normal</button>
+<button id="instalar" class="sec" style="display:none">📱 Instalar aplicativo</button>
+</div>
+<div class="card"><h2>DETECÇÕES</h2><div id="status" class="muted">Toque em Ligar câmera e permita o acesso. O modelo de IA carrega na primeira vez.</div>
+<div class="chips" id="contadores" style="margin-top:10px"></div><ul id="list" style="margin-top:8px"></ul></div>
+<div class="card"><h2>📋 REGISTRO DO DIA</h2><div id="registro" class="muted">Nada registrado ainda hoje.</div></div>
+<div class="card"><h2>🕘 HISTÓRICO DE DETECÇÕES</h2><div class="hist"><ul id="historico"></ul></div>
+<div class="controls" style="margin-bottom:0"><button id="limparHist" class="sec">🗑️ Limpar histórico</button></div></div>
+<div class="card privacy"><h2>🔒 PRIVACIDADE</h2><p class="muted" style="margin:0">As imagens são analisadas <strong>no seu aparelho</strong> e não são enviadas para servidor. O app detecta objetos e conta pessoas — <strong>não identifica quem é a pessoa</strong>. Fotos e histórico ficam só no seu aparelho, se você salvar.</p></div>
 </main>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 <script>
 const PT={person:'Pessoa',bicycle:'Bicicleta',car:'Carro',motorcycle:'Moto',airplane:'Avião',bus:'Ônibus',train:'Trem',truck:'Caminhão',boat:'Barco','traffic light':'Semáforo','fire hydrant':'Hidrante','stop sign':'Placa de pare','parking meter':'Parquímetro',bench:'Banco',bird:'Pássaro',cat:'Gato',dog:'Cachorro',horse:'Cavalo',sheep:'Ovelha',cow:'Vaca',elephant:'Elefante',bear:'Urso',zebra:'Zebra',giraffe:'Girafa',backpack:'Mochila',umbrella:'Guarda-chuva',handbag:'Bolsa',tie:'Gravata',suitcase:'Mala',frisbee:'Frisbee',skis:'Esquis',snowboard:'Snowboard','sports ball':'Bola',kite:'Pipa','baseball bat':'Taco','baseball glove':'Luva',skateboard:'Skate',surfboard:'Prancha','tennis racket':'Raquete',bottle:'Garrafa','wine glass':'Taça',cup:'Copo',fork:'Garfo',knife:'Faca',spoon:'Colher',bowl:'Tigela',banana:'Banana',apple:'Maçã',sandwich:'Sanduíche',orange:'Laranja',broccoli:'Brócolis',carrot:'Cenoura','hot dog':'Cachorro-quente',pizza:'Pizza',donut:'Rosquinha',cake:'Bolo',chair:'Cadeira',couch:'Sofá','potted plant':'Planta',bed:'Cama','dining table':'Mesa',toilet:'Vaso sanitário',tv:'TV',laptop:'Notebook',mouse:'Mouse',remote:'Controle',keyboard:'Teclado','cell phone':'Celular',microwave:'Micro-ondas',oven:'Forno',toaster:'Torradeira',sink:'Pia',refrigerator:'Geladeira',book:'Livro',clock:'Relógio',vase:'Vaso',scissors:'Tesoura','teddy bear':'Ursinho','hair drier':'Secador',toothbrush:'Escova de dentes'};
-const video=document.getElementById('video'),canvas=document.getElementById('overlay'),ctx=canvas.getContext('2d');
-const statusEl=document.getElementById('status'),listEl=document.getElementById('list');
-let model=null,stream=null,facing='environment',running=false,paused=false,eco=false,last=0;
+const FRUTAS=new Set(['banana','apple','orange','broccoli','carrot','sandwich','pizza','cake','donut','hot dog','bowl','bottle','cup']);
+const $=id=>document.getElementById(id);
+const video=$('video'),canvas=$('overlay'),ctx=canvas.getContext('2d'),statusEl=$('status'),listEl=$('list');
+let model=null,stream=null,facing='environment',running=false,paused=false,last=0;
+let voz=false,vigia=false,horti=false,modo='normal',brilho=1;
+let ultimasClasses='',pessoaAntes=false,ultimoAlerta=0,ultimoRegistro={};
+const hoje=()=>new Date().toISOString().slice(0,10);
+let registro=JSON.parse(localStorage.getItem('vmvision_registro')||'{}');
+if(registro.dia!==hoje()) registro={dia:hoje(),contagens:{},pessoasMax:0,alertas:0};
+let historico=JSON.parse(localStorage.getItem('vmvision_historico')||'[]');
+function salvar(){localStorage.setItem('vmvision_registro',JSON.stringify(registro));localStorage.setItem('vmvision_historico',JSON.stringify(historico.slice(0,200)));}
+function mostrarRegistro(){
+ const itens=Object.entries(registro.contagens).sort((a,b)=>b[1]-a[1]);
+ $('registro').innerHTML=itens.length?('Hoje: '+itens.map(([c,n])=>(PT[c]||c)+' × '+n).join(' • ')+'<br>Máximo de pessoas ao mesmo tempo: '+registro.pessoasMax+' • Alertas: '+registro.alertas):'Nada registrado ainda hoje.';
+ $('historico').innerHTML=historico.slice(0,50).map(h=>'<li>'+h.hora+' — '+h.texto+'</li>').join('')||'<li class="muted">Sem detecções registradas.</li>';
+}
+mostrarRegistro();
+function falar(texto){ if(!voz||!('speechSynthesis' in window))return;
+ const u=new SpeechSynthesisUtterance(texto);u.lang='pt-BR';u.rate=1.05;speechSynthesis.cancel();speechSynthesis.speak(u); }
+function apitar(){ try{const ac=new (window.AudioContext||window.webkitAudioContext)();const o=ac.createOscillator(),g=ac.createGain();
+ o.frequency.value=880;o.connect(g);g.connect(ac.destination);g.gain.setValueAtTime(.25,ac.currentTime);
+ o.start();o.stop(ac.currentTime+.45);}catch(e){} }
 async function start(){
  try{
   statusEl.textContent='Carregando modelo de IA…';
-  if(!model) model=await cocoSsd.load({base:eco?'lite_mobilenet_v2':'mobilenet_v2'});
+  if(!model) model=await cocoSsd.load({base:modo==='economico'?'lite_mobilenet_v2':'mobilenet_v2'});
   if(stream) stream.getTracks().forEach(t=>t.stop());
   stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
   video.srcObject=stream; await video.play();
   running=true;paused=false;
-  document.getElementById('pause').disabled=false;document.getElementById('switch').disabled=false;
-  document.getElementById('start').textContent='▶ Câmera ligada';
+  $('pause').disabled=false;$('switch').disabled=false;$('foto').disabled=false;
+  $('start').textContent='▶ Câmera ligada';
   statusEl.textContent='Analisando… aponte para objetos ou pessoas.';
   requestAnimationFrame(loop);
  }catch(e){statusEl.textContent='Não foi possível ligar a câmera. Verifique a permissão do navegador e tente de novo.';}
 }
 async function loop(ts){
  if(!running) return;
- if(!paused && video.readyState>=2 && ts-last>=(eco?700:180)){
+ const intervalo=modo==='economico'?700:(modo==='qualidade'?120:220);
+ if(!paused && video.readyState>=2 && ts-last>=intervalo){
   last=ts;
-  const preds=await model.detect(video,12,0.45);
+  const preds=await model.detect(video,16,modo==='qualidade'?0.4:0.45);
   canvas.width=video.videoWidth;canvas.height=video.videoHeight;
   ctx.clearRect(0,0,canvas.width,canvas.height);
   ctx.lineWidth=3;ctx.font='bold 20px system-ui';
-  preds.forEach(p=>{const[x,y,w,h]=p.bbox;ctx.strokeStyle=p.class==='person'?'#7ee2a8':'#55d6ff';ctx.strokeRect(x,y,w,h);
+  preds.forEach(p=>{const[x,y,w,h]=p.bbox;
+   const fruta=FRUTAS.has(p.class);
+   ctx.strokeStyle=p.class==='person'?'#7ee2a8':(horti&&fruta?'#ffb020':'#55d6ff');
+   if(horti&&fruta)ctx.lineWidth=6;else ctx.lineWidth=3;
+   ctx.strokeRect(x,y,w,h);
    const label=(PT[p.class]||p.class)+' '+Math.round(p.score*100)+'%';
    ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(x,Math.max(0,y-26),ctx.measureText(label).width+12,26);
    ctx.fillStyle='#04222e';ctx.fillText(label,x+6,Math.max(20,y-6));});
-  const people=preds.filter(p=>p.class==='person').length;
+  const cont={};preds.forEach(p=>cont[p.class]=(cont[p.class]||0)+1);
+  const people=cont.person||0;
   statusEl.textContent=preds.length?('👥 '+people+' pessoa(s) • '+preds.length+' detecção(ões) neste quadro'):'Nada detectado neste quadro — aproxime ou melhore a luz.';
+  $('contadores').innerHTML=Object.entries(cont).map(([c,n])=>'<span class="chip'+(horti&&FRUTAS.has(c)?' fruta':'')+'">'+(PT[c]||c)+': '+n+'</span>').join('');
   listEl.innerHTML=preds.map(p=>'<li>'+(PT[p.class]||p.class)+' — '+Math.round(p.score*100)+'% de confiança</li>').join('');
+  // registro do dia + histórico (no máximo 1 registro por classe a cada 10s)
+  const agora=Date.now();let mudou=false;
+  Object.keys(cont).forEach(c=>{ if(!ultimoRegistro[c]||agora-ultimoRegistro[c]>10000){
+    ultimoRegistro[c]=agora;registro.contagens[c]=(registro.contagens[c]||0)+cont[c];mudou=true;
+    historico.unshift({hora:new Date().toLocaleTimeString('pt-BR'),texto:(PT[c]||c)+' × '+cont[c]}); }});
+  if(people>registro.pessoasMax){registro.pessoasMax=people;mudou=true;}
+  if(mudou){salvar();mostrarRegistro();}
+  // voz: anunciar mudanças
+  const classes=Object.keys(cont).sort().join(',');
+  if(voz&&classes&&classes!==ultimasClasses){
+    falar('Vejo: '+Object.entries(cont).map(([c,n])=>n+' '+(PT[c]||c)).join(', '));
+  }
+  ultimasClasses=classes;
+  // alerta de pessoa entrando no quadro
+  if(vigia&&people>0&&!pessoaAntes&&agora-ultimoAlerta>8000){
+    ultimoAlerta=agora;registro.alertas++;salvar();mostrarRegistro();
+    $('alerta').style.display='block';apitar();
+    if(voz)falar('Atenção! Pessoa detectada.');
+    setTimeout(()=>$('alerta').style.display='none',4000);
+  }
+  pessoaAntes=people>0;
  }
  requestAnimationFrame(loop);
 }
-document.getElementById('start').onclick=start;
-document.getElementById('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ Continuar':'⏸ Pausar';if(paused)statusEl.textContent='Pausado.';};
-document.getElementById('switch').onclick=()=>{facing=facing==='environment'?'user':'environment';start();};
-document.getElementById('eco').onclick=e=>{eco=!eco;model=null;e.target.textContent='🔋 Modo econômico: '+(eco?'ligado':'desligado');if(running)start();};
+$('start').onclick=start;
+$('pause').onclick=e=>{paused=!paused;e.target.textContent=paused?'▶ Continuar':'⏸ Pausar';if(paused)statusEl.textContent='Pausado.';};
+$('switch').onclick=()=>{facing=facing==='environment'?'user':'environment';start();};
+$('voz').onclick=e=>{voz=!voz;e.target.textContent='🔊 Voz: '+(voz?'ligada':'desligada');e.target.className=voz?'on':'sec';
+ if(voz)falar('Voz ligada. Vou anunciar o que a câmera vê.');else if('speechSynthesis' in window)speechSynthesis.cancel();};
+$('vigia').onclick=e=>{vigia=!vigia;e.target.textContent='🚨 Alerta de pessoa: '+(vigia?'ligado':'desligado');e.target.className=vigia?'on':'sec';};
+$('horti').onclick=e=>{horti=!horti;e.target.textContent='🍎 Modo hortifruti: '+(horti?'ligado':'desligado');e.target.className=horti?'on':'sec';};
+$('modo').onclick=e=>{modo=modo==='normal'?'qualidade':(modo==='qualidade'?'economico':'normal');
+ e.target.textContent='🎯 Modo: '+(modo==='economico'?'econômico 🔋':modo);model=null;if(running)start();};
+$('brilho').onclick=e=>{brilho=brilho===1?1.5:(brilho===1.5?2:1);
+ video.style.filter='brightness('+brilho+') contrast(1.05)';
+ e.target.textContent='🌙 Brilho: '+(brilho===1?'normal':(brilho===1.5?'alto':'máximo'));};
+$('foto').onclick=async()=>{
+ const c=document.createElement('canvas');c.width=video.videoWidth;c.height=video.videoHeight;
+ const x=c.getContext('2d');x.filter='brightness('+brilho+')';x.drawImage(video,0,0);x.drawImage(canvas,0,0);
+ x.fillStyle='rgba(0,0,0,.55)';x.fillRect(0,c.height-44,c.width,44);
+ x.fillStyle='#fff';x.font='bold 24px system-ui';
+ x.fillText('VM Vision AI • '+new Date().toLocaleString('pt-BR'),14,c.height-14);
+ const blob=await new Promise(r=>c.toBlob(r,'image/jpeg',.9));
+ const file=new File([blob],'vm-vision-'+Date.now()+'.jpg',{type:'image/jpeg'});
+ if(navigator.canShare&&navigator.canShare({files:[file]})){
+   try{await navigator.share({files:[file],title:'VM Vision AI',text:'Foto do VM Vision AI'});return;}catch(e){}
+ }
+ const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download=file.name;a.click();
+ statusEl.textContent='Foto salva no aparelho. Para enviar no WhatsApp, compartilhe da galeria.';
+};
+$('limparHist').onclick=()=>{historico=[];registro={dia:hoje(),contagens:{},pessoasMax:0,alertas:0};salvar();mostrarRegistro();};
+let promptInstalar=null;
+window.addEventListener('beforeinstallprompt',e=>{e.preventDefault();promptInstalar=e;$('instalar').style.display='';});
+$('instalar').onclick=async()=>{if(promptInstalar){promptInstalar.prompt();await promptInstalar.userChoice;promptInstalar=null;$('instalar').style.display='none';}};
 </script></body></html>
