@@ -31,8 +31,13 @@ ul{margin:0;padding-left:20px;line-height:1.7}.muted{color:#a9b8cc}.privacy{bord
 <button id="vigia" class="sec">🚨 Alerta de pessoa: desligado</button>
 <button id="horti" class="sec">🍎 Modo hortifruti: desligado</button>
 </div>
+<div class="controls" role="group" aria-label="Velocidade">
+<button id="modoRapido" class="sec">⚡ Rápido</button>
+<button id="modoEquilibrado" class="sec">⚖️ Equilibrado</button>
+<button id="modoQualidade" class="sec">🎯 Qualidade</button>
+</div>
+<div class="card" style="padding:10px 14px"><div id="perf" class="muted">⚙️ Desempenho: ligue a câmera para medir FPS e resolução.</div></div>
 <div class="controls">
-<button id="modo" class="sec">🎯 Modo: normal</button>
 <button id="brilho" class="sec">🌙 Brilho: normal</button>
 <button id="instalar" class="sec" style="display:none">📱 Instalar aplicativo</button>
 </div>
@@ -51,7 +56,17 @@ const FRUTAS=new Set(['banana','apple','orange','broccoli','carrot','sandwich','
 const $=id=>document.getElementById(id);
 const video=$('video'),canvas=$('overlay'),ctx=canvas.getContext('2d'),statusEl=$('status'),listEl=$('list');
 let model=null,stream=null,facing='environment',running=false,paused=false,last=0;
-let voz=false,vigia=false,horti=false,modo='normal',brilho=1;
+let voz=false,vigia=false,horti=false,brilho=1;
+// ⚡ Desempenho adaptativo: resolução de processamento, FPS alvo e modelo por modo
+const MODOS={
+ rapido:{rotulo:'⚡ Rápido',procLargura:320,fps:12,base:'lite_mobilenet_v2',camLargura:640,maxDet:10,score:.45},
+ equilibrado:{rotulo:'⚖️ Equilibrado',procLargura:480,fps:10,base:'mobilenet_v1',camLargura:960,maxDet:14,score:.45},
+ qualidade:{rotulo:'🎯 Qualidade',procLargura:720,fps:8,base:'mobilenet_v2',camLargura:1280,maxDet:20,score:.4}};
+let modo=localStorage.getItem('vmvision_modo');
+if(!MODOS[modo]) modo='equilibrado';
+let nivelAuto=1;                 // escala automática da resolução (0.5 a 1.25)
+let detectMs=0,quadros=0,fpsReal=0,ultimoFpsTs=0,detectando=false,ultimoDom=0,assinaturaDom='';
+const proc=document.createElement('canvas'),pctx=proc.getContext('2d',{willReadFrequently:true});
 let ultimasClasses='',pessoaAntes=false,ultimoAlerta=0,ultimoRegistro={};
 const hoje=()=>new Date().toISOString().slice(0,10);
 let registro=JSON.parse(localStorage.getItem('vmvision_registro')||'{}');
@@ -72,9 +87,10 @@ function apitar(){ try{const ac=new (window.AudioContext||window.webkitAudioCont
 async function start(){
  try{
   statusEl.textContent='Carregando modelo de IA…';
-  if(!model) model=await cocoSsd.load({base:modo==='economico'?'lite_mobilenet_v2':'mobilenet_v2'});
+  if(window.tf&&tf.getBackend()!=='webgl'){try{await tf.setBackend('webgl');await tf.ready();}catch(e){}}
+  if(!model) model=await cocoSsd.load({base:MODOS[modo].base});
   if(stream) stream.getTracks().forEach(t=>t.stop());
-  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing},audio:false});
+  stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:facing,width:{ideal:MODOS[modo].camLargura},frameRate:{ideal:30,max:30}},audio:false});
   video.srcObject=stream; await video.play();
   running=true;paused=false;
   $('pause').disabled=false;$('switch').disabled=false;$('foto').disabled=false;
@@ -85,26 +101,48 @@ async function start(){
 }
 async function loop(ts){
  if(!running) return;
- const intervalo=modo==='economico'?700:(modo==='qualidade'?120:220);
- if(!paused && video.readyState>=2 && ts-last>=intervalo){
-  last=ts;
-  const preds=await model.detect(video,16,modo==='qualidade'?0.4:0.45);
-  canvas.width=video.videoWidth;canvas.height=video.videoHeight;
+ const cfg=MODOS[modo],intervalo=1000/cfg.fps;
+ if(!paused && !detectando && video.readyState>=2 && video.videoWidth && ts-last>=intervalo){
+  last=ts;detectando=true;
+  // canvas de processamento reduzido e reutilizado (sem realocar por quadro)
+  const pw=Math.max(160,Math.round(cfg.procLargura*nivelAuto/2)*2);
+  const ph=Math.max(120,Math.round(pw*video.videoHeight/video.videoWidth/2)*2);
+  if(proc.width!==pw||proc.height!==ph){proc.width=pw;proc.height=ph;}
+  pctx.drawImage(video,0,0,pw,ph);
+  const t0=performance.now();
+  const preds=await model.detect(proc,cfg.maxDet,cfg.score);
+  const ms=performance.now()-t0;
+  detectMs=detectMs?detectMs*.7+ms*.3:ms;
+  // ajuste automático: lento reduz resolução; folga sobe um nível
+  if(detectMs>intervalo*.95&&nivelAuto>.5)nivelAuto=Math.max(.5,nivelAuto-.15);
+  else if(detectMs<intervalo*.4&&nivelAuto<1.25)nivelAuto=Math.min(1.25,nivelAuto+.1);
+  quadros++;
+  if(ts-ultimoFpsTs>=1000){fpsReal=quadros;quadros=0;ultimoFpsTs=ts;
+   $('perf').textContent='⚙️ '+cfg.rotulo+' • '+fpsReal+' FPS • análise em '+pw+'×'+ph+
+    ' • câmera '+video.videoWidth+'×'+video.videoHeight+' • '+Math.round(detectMs)+' ms por quadro'+
+    (nivelAuto<1?' • resolução reduzida automaticamente para manter a velocidade':'');}
+  // caixas: coordenadas do canvas reduzido escaladas para a tela cheia
+  if(canvas.width!==video.videoWidth||canvas.height!==video.videoHeight){canvas.width=video.videoWidth;canvas.height=video.videoHeight;}
+  const sx=canvas.width/pw,sy=canvas.height/ph;
   ctx.clearRect(0,0,canvas.width,canvas.height);
-  ctx.lineWidth=3;ctx.font='bold 20px system-ui';
-  preds.forEach(p=>{const[x,y,w,h]=p.bbox;
+  ctx.font='bold '+Math.max(16,Math.round(canvas.width/42))+'px system-ui';
+  preds.forEach(p=>{const x=p.bbox[0]*sx,y=p.bbox[1]*sy,w=p.bbox[2]*sx,h=p.bbox[3]*sy;
    const fruta=FRUTAS.has(p.class);
    ctx.strokeStyle=p.class==='person'?'#7ee2a8':(horti&&fruta?'#ffb020':'#55d6ff');
-   if(horti&&fruta)ctx.lineWidth=6;else ctx.lineWidth=3;
+   ctx.lineWidth=(horti&&fruta)?6:3;
    ctx.strokeRect(x,y,w,h);
    const label=(PT[p.class]||p.class)+' '+Math.round(p.score*100)+'%';
-   ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(x,Math.max(0,y-26),ctx.measureText(label).width+12,26);
-   ctx.fillStyle='#04222e';ctx.fillText(label,x+6,Math.max(20,y-6));});
+   const th=Math.max(22,Math.round(canvas.width/38));
+   ctx.fillStyle=ctx.strokeStyle;ctx.fillRect(x,Math.max(0,y-th),ctx.measureText(label).width+12,th);
+   ctx.fillStyle='#04222e';ctx.fillText(label,x+6,Math.max(th-6,y-6));});
   const cont={};preds.forEach(p=>cont[p.class]=(cont[p.class]||0)+1);
   const people=cont.person||0;
-  statusEl.textContent=preds.length?('👥 '+people+' pessoa(s) • '+preds.length+' detecção(ões) neste quadro'):'Nada detectado neste quadro — aproxime ou melhore a luz.';
-  $('contadores').innerHTML=Object.entries(cont).map(([c,n])=>'<span class="chip'+(horti&&FRUTAS.has(c)?' fruta':'')+'">'+(PT[c]||c)+': '+n+'</span>').join('');
-  listEl.innerHTML=preds.map(p=>'<li>'+(PT[p.class]||p.class)+' — '+Math.round(p.score*100)+'% de confiança</li>').join('');
+  // DOM só quando muda ou a cada 500ms (evita travar o celular redesenhando listas)
+  const assinatura=preds.map(p=>p.class+Math.round(p.score*20)).join('|');
+  if(assinatura!==assinaturaDom||ts-ultimoDom>500){assinaturaDom=assinatura;ultimoDom=ts;
+   statusEl.textContent=preds.length?('👥 '+people+' pessoa(s) • '+preds.length+' detecção(ões) neste quadro'):'Nada detectado neste quadro — aproxime ou melhore a luz.';
+   $('contadores').innerHTML=Object.entries(cont).map(([c,n])=>'<span class="chip'+(horti&&FRUTAS.has(c)?' fruta':'')+'">'+(PT[c]||c)+': '+n+'</span>').join('');
+   listEl.innerHTML=preds.map(p=>'<li>'+(PT[p.class]||p.class)+' — '+Math.round(p.score*100)+'% de confiança</li>').join('');}
   // registro do dia + histórico (no máximo 1 registro por classe a cada 10s)
   const agora=Date.now();let mudou=false;
   Object.keys(cont).forEach(c=>{ if(!ultimoRegistro[c]||agora-ultimoRegistro[c]>10000){
@@ -126,6 +164,7 @@ async function loop(ts){
     setTimeout(()=>$('alerta').style.display='none',4000);
   }
   pessoaAntes=people>0;
+  detectando=false;
  }
  requestAnimationFrame(loop);
 }
@@ -136,8 +175,16 @@ $('voz').onclick=e=>{voz=!voz;e.target.textContent='🔊 Voz: '+(voz?'ligada':'d
  if(voz)falar('Voz ligada. Vou anunciar o que a câmera vê.');else if('speechSynthesis' in window)speechSynthesis.cancel();};
 $('vigia').onclick=e=>{vigia=!vigia;e.target.textContent='🚨 Alerta de pessoa: '+(vigia?'ligado':'desligado');e.target.className=vigia?'on':'sec';};
 $('horti').onclick=e=>{horti=!horti;e.target.textContent='🍎 Modo hortifruti: '+(horti?'ligado':'desligado');e.target.className=horti?'on':'sec';};
-$('modo').onclick=e=>{modo=modo==='normal'?'qualidade':(modo==='qualidade'?'economico':'normal');
- e.target.textContent='🎯 Modo: '+(modo==='economico'?'econômico 🔋':modo);model=null;if(running)start();};
+function marcarModo(){['rapido','equilibrado','qualidade'].forEach(m=>{
+ const b=$('modo'+m[0].toUpperCase()+m.slice(1));b.className=(m===modo?'on':'sec');});}
+function trocarModo(m){if(m===modo&&running)return;modo=m;nivelAuto=1;detectMs=0;
+ localStorage.setItem('vmvision_modo',m);marcarModo();
+ statusEl.textContent='Modo '+MODOS[m].rotulo+': análise em '+MODOS[m].procLargura+'p, alvo de '+MODOS[m].fps+' FPS.';
+ model=null;if(running)start();}
+$('modoRapido').onclick=()=>trocarModo('rapido');
+$('modoEquilibrado').onclick=()=>trocarModo('equilibrado');
+$('modoQualidade').onclick=()=>trocarModo('qualidade');
+marcarModo();
 $('brilho').onclick=e=>{brilho=brilho===1?1.5:(brilho===1.5?2:1);
  video.style.filter='brightness('+brilho+') contrast(1.05)';
  e.target.textContent='🌙 Brilho: '+(brilho===1?'normal':(brilho===1.5?'alto':'máximo'));};
