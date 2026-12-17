@@ -34,7 +34,7 @@ input[type=range]{padding:0}
 .aba{display:none}.aba.ativa{display:block}
 body:not(.eh-admin) [data-placa]{display:none!important}
 </style></head><body>
-<header class="wrap"><h1>👁️ VM Vision AI</h1><p class="sub">Objetos e pessoas pela câmera do celular ou PC · abas por módulo v4 · morador</p></header>
+<header class="wrap"><h1>👁️ VM Vision AI</h1><p class="sub">Objetos e pessoas pela câmera do celular ou PC · abas por módulo v5 · auditoria</p></header>
 <main class="wrap">
 <div class="stage"><video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas><div id="guiaPlaca"><span>🚗 Posicione a placa aqui</span></div></div>
 <nav class="abas" role="tablist" aria-label="Módulos do VM Vision AI">
@@ -300,6 +300,7 @@ body:not(.eh-admin) [data-placa]{display:none!important}
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow/tfjs@4.17.0/dist/tf.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/@tensorflow-models/coco-ssd@2.2.3/dist/coco-ssd.min.js"></script>
 <script>
+window.escVM=t=>String(t??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const PT={person:'Pessoa',bicycle:'Bicicleta',car:'Carro',motorcycle:'Moto',airplane:'Avião',bus:'Ônibus',train:'Trem',truck:'Caminhão',boat:'Barco','traffic light':'Semáforo','fire hydrant':'Hidrante','stop sign':'Placa de pare','parking meter':'Parquímetro',bench:'Banco',bird:'Pássaro',cat:'Gato',dog:'Cachorro',horse:'Cavalo',sheep:'Ovelha',cow:'Vaca',elephant:'Elefante',bear:'Urso',zebra:'Zebra',giraffe:'Girafa',backpack:'Mochila',umbrella:'Guarda-chuva',handbag:'Bolsa',tie:'Gravata',suitcase:'Mala',frisbee:'Frisbee',skis:'Esquis',snowboard:'Snowboard','sports ball':'Bola',kite:'Pipa','baseball bat':'Taco','baseball glove':'Luva',skateboard:'Skate',surfboard:'Prancha','tennis racket':'Raquete',bottle:'Garrafa','wine glass':'Taça',cup:'Copo',fork:'Garfo',knife:'Faca',spoon:'Colher',bowl:'Tigela',banana:'Banana',apple:'Maçã',sandwich:'Sanduíche',orange:'Laranja',broccoli:'Brócolis',carrot:'Cenoura','hot dog':'Cachorro-quente',pizza:'Pizza',donut:'Rosquinha',cake:'Bolo',chair:'Cadeira',couch:'Sofá','potted plant':'Planta',bed:'Cama','dining table':'Mesa',toilet:'Vaso sanitário',tv:'TV',laptop:'Notebook',mouse:'Mouse',remote:'Controle',keyboard:'Teclado','cell phone':'Celular',microwave:'Micro-ondas',oven:'Forno',toaster:'Torradeira',sink:'Pia',refrigerator:'Geladeira',book:'Livro',clock:'Relógio',vase:'Vaso',scissors:'Tesoura','teddy bear':'Ursinho','hair drier':'Secador',toothbrush:'Escova de dentes'};
 const FRUTAS=new Set(['banana','apple','orange','broccoli','carrot','sandwich','pizza','cake','donut','hot dog','bowl','bottle','cup']);
 const $=id=>document.getElementById(id);
@@ -496,7 +497,7 @@ function listarPlacas(){
   const q=($p('buscaPlaca').value||'').toUpperCase();
   const lista=placas.filter(x=>!q||x.placa.includes(q)||(x.dono||'').toUpperCase().includes(q));
   $p('listaPlacas').innerHTML=lista.length?lista.map(x=>
-   '<div class="placa-item"><div><strong style="font-size:18px;letter-spacing:1px">'+x.placa+'</strong><br><span class="muted">'+(x.dono||'sem dono')+(x.ativo===false?' • desativada':' • autorizada')+'</span></div>'+
+   '<div class="placa-item"><div><strong style="font-size:18px;letter-spacing:1px">'+x.placa+'</strong><br><span class="muted">'+escVM(x.dono||'sem dono')+(x.ativo===false?' • desativada':' • autorizada')+'</span></div>'+
    '<button class="sec" data-placa="'+x.placa+'">🗑️</button></div>').join('')
    :'<p class="muted">Nenhuma placa encontrada. Cadastre acima.</p>';
   $p('listaPlacas').querySelectorAll('button[data-placa]').forEach(b=>b.onclick=()=>{
@@ -710,7 +711,7 @@ function mostrarPed(){
 }
 function listarPed(){
  $d('listaPed').innerHTML=pessoasPed.length?pessoasPed.map((x,i)=>
-  '<div class="placa-item"><div><strong>'+x.nome+'</strong><br><span class="muted">código ••••'+(x.ativo===false?' • revogado':' • autorizado')+'</span></div>'+
+  '<div class="placa-item"><div><strong>'+escVM(x.nome)+'</strong><br><span class="muted">código ••••'+(x.ativo===false?' • revogado':' • autorizado')+'</span></div>'+
   '<span><button class="sec" data-qr="'+i+'">📱 QR</button> <button class="sec" data-rev="'+i+'">'+(x.ativo===false?'✅':'🚫')+'</button> <button class="sec" data-del="'+i+'">🗑️</button></span></div>').join('')
   :'<p class="muted">Nenhuma pessoa cadastrada. Cadastre acima para gerar código e QR.</p>';
  $d('listaPed').querySelectorAll('button[data-del]').forEach(b=>b.onclick=()=>{
@@ -725,12 +726,12 @@ function listarPed(){
   if(!codigo)return;
   if(await hashCodigo(codigo.trim())!==x.hash){alert('Código não confere com o cadastro de '+x.nome+'.');return;}
   mostrarQrPed(x.nome,codigo.trim());});
- $d('histPed').innerHTML=histPed.slice(0,50).map(h=>'<li>'+h.quando+' — <strong>'+h.nome+'</strong> '+h.evento+'</li>').join('')
+ $d('histPed').innerHTML=histPed.slice(0,50).map(h=>'<li>'+h.quando+' — <strong>'+escVM(h.nome)+'</strong> '+h.evento+'</li>').join('')
   ||'<li class="muted">Sem registros ainda.</li>';
 }
 async function mostrarQrPed(nome,codigo){
  const caixa=$d('qrPed');
- caixa.innerHTML='<p class="muted">Gerando QR de '+nome+'…</p>';
+ caixa.innerHTML='<p class="muted">Gerando QR de '+escVM(nome)+'…</p>';
  try{
   if(!window.QRCode)await new Promise((res,rej)=>{const sc=document.createElement('script');
    sc.src='https://cdn.jsdelivr.net/npm/qrcodejs@1.0.0/qrcode.min.js';sc.onload=res;sc.onerror=rej;document.head.appendChild(sc);});
@@ -885,18 +886,18 @@ function camerasDoUsuario(u){if(!u)return[];return u.papel==='administrador'?cam
 function podeVer(u,codigo){return !!u&&(u.papel==='administrador'||(u.cameras||[]).includes(codigo));}
 function renderCameras(){
  const u=camSessao?camDB.usuarios.find(x=>x.usuario===camSessao):null;
- $d('camSessao').innerHTML=u?('👤 Logado como <strong>'+u.usuario+'</strong> — papel: <strong>'+u.papel+'</strong>'):(camDB.usuarios.length?'Faça login para ver as câmeras autorizadas.':'Primeiro uso: crie o usuário administrador abaixo (usuário + senha) e toque em Entrar.');
+ $d('camSessao').innerHTML=u?('👤 Logado como <strong>'+escVM(u.usuario)+'</strong> — papel: <strong>'+escVM(u.papel)+'</strong>'):(camDB.usuarios.length?'Faça login para ver as câmeras autorizadas.':'Primeiro uso: crie o usuário administrador abaixo (usuário + senha) e toque em Entrar.');
  $d('camLogout').style.display=u?'':'none';
  $d('camAdmin').style.display=(u&&u.papel==='administrador')?'':'none';
  if(u&&u.papel==='administrador'){
-  $d('listaCamUsers').innerHTML=camDB.usuarios.map(x=>'<div class="placa-item"><span>👤 <strong>'+x.usuario+'</strong> — '+x.papel+(x.papel==='morador'?'<br><span class="muted">🏠 '+ (x.nome||'') +' · Bloco '+(x.bloco||'')+' · Apto '+(x.apto||'')+'</span>':x.papel!=='administrador'?'<br><span class="muted">Câmeras: '+camDB.cameras.map(c=>'<label style="display:inline"><input type="checkbox" style="width:auto" data-autoriza="'+x.usuario+'|'+c.codigo+'" '+((x.cameras||[]).includes(c.codigo)?'checked':'')+'> '+c.nome+'</label>').join(' ')+'</span>':'')+'</span>'+(x.usuario!==u.usuario?'<button class="sec" data-revoga="'+x.usuario+'">Revogar</button>':'')+'</div>').join('')
-   +camDB.cameras.map(c=>'<div class="placa-item"><span>📹 <strong>'+c.nome+'</strong><br><span class="muted">Código: '+c.codigo+'</span></span><button class="sec" data-removecam="'+c.codigo+'">Remover</button></div>').join('');
+  $d('listaCamUsers').innerHTML=camDB.usuarios.map(x=>'<div class="placa-item"><span>👤 <strong>'+escVM(x.usuario)+'</strong> — '+escVM(x.papel)+(x.papel==='morador'?'<br><span class="muted">🏠 '+ (x.nome||'') +' · Bloco '+escVM(x.bloco||'')+' · Apto '+escVM(x.apto||'')+'</span>':x.papel!=='administrador'?'<br><span class="muted">Câmeras: '+camDB.cameras.map(c=>'<label style="display:inline"><input type="checkbox" style="width:auto" data-autoriza="'+x.usuario+'|'+c.codigo+'" '+((x.cameras||[]).includes(c.codigo)?'checked':'')+'> '+escVM(c.nome)+'</label>').join(' ')+'</span>':'')+'</span>'+(x.usuario!==u.usuario?'<button class="sec" data-revoga="'+x.usuario+'">Revogar</button>':'')+'</div>').join('')
+   +camDB.cameras.map(c=>'<div class="placa-item"><span>📹 <strong>'+escVM(c.nome)+'</strong><br><span class="muted">Código: '+escVM(c.codigo)+'</span></span><button class="sec" data-removecam="'+c.codigo+'">Remover</button></div>').join('');
   document.querySelectorAll('[data-autoriza]').forEach(ch=>ch.onchange=()=>{const[usr,cod]=ch.dataset.autoriza.split('|');const x=camDB.usuarios.find(y=>y.usuario===usr);x.cameras=x.cameras||[];x.cameras=ch.checked?[...new Set([...x.cameras,cod])]:x.cameras.filter(c=>c!==cod);salvarCamDB();renderCameras();});
   document.querySelectorAll('[data-revoga]').forEach(b=>b.onclick=()=>{camDB.usuarios=camDB.usuarios.filter(x=>x.usuario!==b.dataset.revoga);salvarCamDB();renderCameras();camStatus('Acesso revogado.');});
   document.querySelectorAll('[data-removecam]').forEach(b=>b.onclick=()=>{camDB.cameras=camDB.cameras.filter(c=>c.codigo!==b.dataset.removecam);camDB.usuarios.forEach(x=>x.cameras=(x.cameras||[]).filter(c=>c!==b.dataset.removecam));salvarCamDB();renderCameras();});
  }
  const lista=camerasDoUsuario(u);
- $d('camGrade').innerHTML=u?(lista.length?lista.map(c=>'<div class="cam-tile"><strong>📹 '+c.nome+'</strong> <span class="live" id="live-'+c.codigo+'"></span><video id="view-'+c.codigo+'" autoplay playsinline muted></video><div class="controls" style="margin-bottom:0"><button data-assistir="'+c.codigo+'">▶ Assistir</button></div></div>').join(''):'<p class="muted">Nenhuma câmera autorizada para você ainda. Peça ao administrador.</p>'):'<p class="muted">Entre com seu usuário para ver as câmeras.</p>';
+ $d('camGrade').innerHTML=u?(lista.length?lista.map(c=>'<div class="cam-tile"><strong>📹 '+escVM(c.nome)+'</strong> <span class="live" id="live-'+c.codigo+'"></span><video id="view-'+c.codigo+'" autoplay playsinline muted></video><div class="controls" style="margin-bottom:0"><button data-assistir="'+c.codigo+'">▶ Assistir</button></div></div>').join(''):'<p class="muted">Nenhuma câmera autorizada para você ainda. Peça ao administrador.</p>'):'<p class="muted">Entre com seu usuário para ver as câmeras.</p>';
  document.querySelectorAll('[data-assistir]').forEach(b=>b.onclick=()=>assistirCam(b.dataset.assistir));
 }
 $d('camLogin').onclick=async()=>{
