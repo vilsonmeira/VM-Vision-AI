@@ -34,13 +34,14 @@ input[type=range]{padding:0}
 .aba{display:none}.aba.ativa{display:block}
 body:not(.eh-admin) [data-placa]{display:none!important}
 </style></head><body>
-<header class="wrap"><h1>👁️ VM Vision AI</h1><p class="sub">Objetos e pessoas pela câmera do celular ou PC · abas por módulo v2</p></header>
+<header class="wrap"><h1>👁️ VM Vision AI</h1><p class="sub">Objetos e pessoas pela câmera do celular ou PC · abas por módulo v3 · encomendas</p></header>
 <main class="wrap">
 <div class="stage"><video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas><div id="guiaPlaca"><span>🚗 Posicione a placa aqui</span></div></div>
 <nav class="abas" role="tablist" aria-label="Módulos do VM Vision AI">
 <button data-aba="visao" class="ativa">👁️ Visão</button>
 <button data-aba="carros" id="abaBtnCarros">🚗 Portão de Carros</button>
 <button data-aba="pedestre">🚶 Portão Pedestre</button>
+<button data-aba="encomendas" id="abaBtnEncomendas">📦 Encomendas</button>
 <button data-aba="cameras">📹 Câmeras</button>
 <button data-aba="admin">⚙️ Administração</button>
 </nav>
@@ -162,6 +163,52 @@ body:not(.eh-admin) [data-placa]{display:none!important}
 <div class="controls" style="margin-bottom:0"><button id="limparPed" class="sec">🗑️ Limpar histórico do pedestre</button></div>
 </div>
 
+</section>
+<section class="aba" id="aba-encomendas">
+<div class="card" id="encBloqueado" style="display:none;text-align:center">
+<h2>🔒 ENCOMENDAS — ÁREA DA PORTARIA</h2>
+<p class="muted">Esta aba é só para usuário logado como <strong>porteiro</strong> ou <strong>administrador</strong>. Faça login para registrar recebimentos e entregas.</p>
+<div class="controls"><button id="irLoginEnc">🔐 Fazer login</button></div>
+</div>
+<div class="card" id="encCard"><h2>📦 RECEBIMENTO E ENTREGA — CORREIOS E PLATAFORMAS</h2>
+<p class="muted">O entregador/motoboy informa a portaria, o bloco e o nome do morador. Registre, confirme o recebimento e envie o alerta ao morador no WhatsApp cadastrado. Cada registro ganha um <strong>ID próprio</strong>, fica no histórico e <strong>não pode ser excluído</strong> — só cancelado com motivo. Edição pelo porteiro em até <strong>2 horas</strong>; depois, só o administrador.</p>
+<div id="encEditando" class="muted" style="display:none"></div>
+<div class="linha">
+<div><label>Plataforma</label><select id="encPlataforma"><option>Correios</option><option>Mercado Livre</option><option>Amazon</option><option>Shopee</option><option>iFood</option><option>Outra</option></select></div>
+<div><label>Entregador / motoboy</label><input id="encEntregador" placeholder="Nome do entregador"></div>
+<div><label>Empresa / transportadora</label><input id="encEmpresa" placeholder="Ex.: Jadlog, Total Express"></div>
+<div><label>Placa (se houver)</label><input id="encPlaca" placeholder="ABC1D23" maxlength="8" style="text-transform:uppercase"></div>
+</div>
+<div class="linha">
+<div><label>Bloco</label><input id="encBloco" placeholder="Ex.: B"></div>
+<div><label>Apartamento</label><input id="encApto" placeholder="Ex.: 204"></div>
+<div><label>Nome do morador</label><input id="encMorador" placeholder="Nome de quem vai receber" list="encMoradoresList"><datalist id="encMoradoresList"></datalist></div>
+<div><label>WhatsApp do morador</label><input id="encWhats" inputmode="tel" placeholder="Ex.: 11 99999-8888"></div>
+</div>
+<div class="controls"><button id="encVoz" class="sec">🎤 Entregador falar bloco e nome</button></div>
+<div class="linha">
+<div><label>Descrição da encomenda</label><input id="encDescricao" placeholder="Ex.: caixa média, envelope"></div>
+<div><label>Código de rastreio</label><input id="encRastreio" placeholder="Ex.: BR123456789BR"></div>
+</div>
+<label>Observações</label><input id="encObs" placeholder="Ex.: frágil, deixar na portaria">
+<label>📸 Foto da encomenda (opcional)</label><input id="encFoto" type="file" accept="image/*" capture="environment">
+<div id="encFotoPrev"></div>
+<div class="controls">
+<button id="encSalvar">✅ Confirmar recebimento</button>
+<button id="encCancelarEdicao" class="sec" style="display:none">↩️ Cancelar edição</button>
+</div>
+<div id="encStatus" class="muted"></div>
+<p class="muted">O alerta ao morador abre no WhatsApp com a mensagem pronta — o porteiro toca em enviar. Envio 100% automático, sem toque, exige a API oficial do WhatsApp Business. Registros e cadastro de moradores ficam salvos neste aparelho da portaria.</p>
+<h2 style="margin-top:16px">🏠 MORADORES CADASTRADOS</h2>
+<div id="encListaMoradores"></div>
+<h2 style="margin-top:16px">🗂️ HISTÓRICO DE ENCOMENDAS</h2>
+<div class="linha">
+<div><label>🔎 Buscar (bloco, morador, ID ou rastreio)</label><input id="encBusca" placeholder="Digite para buscar"></div>
+<div><label>Status</label><select id="encFiltro"><option value="">Todos</option><option value="aguardando">Aguardando retirada</option><option value="entregue">Entregue</option><option value="cancelado">Cancelado</option></select></div>
+</div>
+<div id="encRelatorio" class="muted" style="margin:8px 0"></div>
+<div id="encLista"></div>
+</div>
 </section>
 <section class="aba" id="aba-cameras">
 <div class="card" id="camerasCard"><h2>📹 CÂMERAS COMPARTILHADAS — PORTEIRO, ZELADOR E ADMINISTRADOR</h2>
@@ -916,5 +963,153 @@ document.getElementById('camLogin').addEventListener('click',()=>{
 document.getElementById('camLogout').addEventListener('click',()=>setTimeout(()=>{aplicarPapeisAbas();mostrarAba('visao');},100));
 aplicarPapeisAbas();
 (function(){const u=usuarioAtualVM();if(u&&u.papel==='porteiro')mostrarAba('carros');})();
+</script>
+<script>
+/* ===== 📦 Encomendas: recebimento e entrega (Correios e plataformas) ===== */
+(function(){
+const $e=id=>document.getElementById(id);
+const esc=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+let moradores=JSON.parse(localStorage.getItem('vmvision_moradores')||'[]');
+let encomendas=JSON.parse(localStorage.getItem('vmvision_encomendas')||'[]');
+let encSeq=JSON.parse(localStorage.getItem('vmvision_encomendas_seq')||'{}');
+let editandoId=null,fotoAtual='';
+function salvarEnc(){localStorage.setItem('vmvision_moradores',JSON.stringify(moradores));
+ localStorage.setItem('vmvision_encomendas',JSON.stringify(encomendas));
+ localStorage.setItem('vmvision_encomendas_seq',JSON.stringify(encSeq));}
+function usuarioEnc(){return (typeof usuarioAtualVM==='function')?usuarioAtualVM():null;}
+function podeEnc(u){return !!u&&(u.papel==='porteiro'||u.papel==='administrador');}
+function ehAdminEnc(u){return !!u&&u.papel==='administrador';}
+function gerarIdEnc(agora){const d=agora||new Date();
+ const chave=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+ encSeq[chave]=(encSeq[chave]||0)+1;
+ return 'ENC-'+chave+'-'+String(encSeq[chave]).padStart(4,'0');}
+function podeEditarEnc(reg,u,agora){if(!u||reg.status==='cancelado')return false;
+ if(ehAdminEnc(u))return true;
+ return u.papel==='porteiro'&&((agora||Date.now())-reg.criadoEm)<=2*60*60*1000;}
+function fmtData(ts){return new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+function soDigitos(s){return String(s||'').replace(/\D/g,'');}
+function linkWhatsEnc(reg){let tel=soDigitos(reg.whats);if(tel.length===10||tel.length===11)tel='55'+tel;
+ const msg='Olá, '+reg.morador+'! 📦 Sua encomenda da '+reg.plataforma+' foi recebida na portaria em '+fmtData(reg.criadoEm)+'.\nRegistro: '+reg.id+'\nBloco '+reg.bloco+' · Apto '+reg.apto+(reg.rastreio?'\nRastreio: '+reg.rastreio:'')+'\nRetire na portaria com um documento. Obrigado!';
+ return 'https://wa.me/'+tel+'?text='+encodeURIComponent(msg);}
+function statusEnc(s){return s==='entregue'?'✅ Entregue':s==='cancelado'?'🚫 Cancelado':'🕘 Aguardando retirada';}
+function aplicarPapeisEnc(){const u=usuarioEnc(),lib=podeEnc(u);
+ $e('encCard').style.display=lib?'':'none';
+ $e('encBloqueado').style.display=lib?'none':'';
+ $e('abaBtnEncomendas').textContent=lib?'📦 Encomendas':'🔒 Encomendas';
+ if(lib)renderEnc();}
+function renderMoradores(){
+ $e('encMoradoresList').innerHTML=moradores.map(m=>'<option value="'+esc(m.nome)+'">Bloco '+esc(m.bloco)+' · Apto '+esc(m.apto)+'</option>').join('');
+ $e('encListaMoradores').innerHTML=moradores.length?moradores.map((m,i)=>'<div class="placa-item"><span>🏠 <strong>'+esc(m.nome)+'</strong><br><span class="muted">Bloco '+esc(m.bloco)+' · Apto '+esc(m.apto)+' · WhatsApp '+esc(m.whats)+'</span></span><button class="sec" data-enc-usar-morador="'+i+'">Usar</button></div>').join(''):'<p class="muted">Nenhum morador cadastrado ainda — ao registrar a primeira encomenda, ele fica salvo para reutilizar.</p>';
+ document.querySelectorAll('[data-enc-usar-morador]').forEach(b=>b.onclick=()=>{const m=moradores[+b.dataset.encUsarMorador];
+  $e('encBloco').value=m.bloco;$e('encApto').value=m.apto;$e('encMorador').value=m.nome;$e('encWhats').value=m.whats;});}
+function relatorioDia(){const hoje=new Date().toDateString();
+ const doDia=encomendas.filter(r=>new Date(r.criadoEm).toDateString()===hoje);
+ const aguardando=encomendas.filter(r=>r.status==='aguardando').length;
+ const entreguesHoje=encomendas.filter(r=>r.retiradoEm&&new Date(r.retiradoEm).toDateString()===hoje).length;
+ $e('encRelatorio').innerHTML='📊 <strong>Hoje:</strong> '+doDia.length+' recebida(s) · '+entreguesHoje+' entregue(s) · <strong>'+aguardando+'</strong> aguardando retirada no total.';}
+function renderEnc(){renderMoradores();relatorioDia();
+ const u=usuarioEnc(),q=$e('encBusca').value.trim().toLowerCase(),f=$e('encFiltro').value;
+ const lista=encomendas.filter(r=>(!f||r.status===f)&&(!q||[r.id,r.bloco,r.apto,r.morador,r.rastreio,r.plataforma].join(' ').toLowerCase().includes(q)))
+  .slice().sort((a,b)=>b.criadoEm-a.criadoEm);
+ $e('encLista').innerHTML=lista.length?lista.map(r=>{
+  const editavel=podeEditarEnc(r,u);
+  return '<div class="placa-item" style="align-items:flex-start"><span style="flex:1">'
+  +'<strong>'+esc(r.id)+'</strong> · '+statusEnc(r.status)+'<br>'
+  +'📦 '+esc(r.plataforma)+' — <strong>'+esc(r.morador)+'</strong> · Bloco '+esc(r.bloco)+' · Apto '+esc(r.apto)+'<br>'
+  +'<span class="muted">Recebido em '+fmtData(r.criadoEm)+' por '+esc(r.criadoPor)
+  +(r.entregador?' · Entregador: '+esc(r.entregador):'')+(r.empresa?' ('+esc(r.empresa)+')':'')+(r.placa?' · Placa '+esc(r.placa):'')
+  +(r.descricao?'<br>'+esc(r.descricao):'')+(r.rastreio?' · Rastreio '+esc(r.rastreio):'')+(r.obs?'<br>📝 '+esc(r.obs):'')
+  +(r.alertaEnviadoEm?'<br>💬 Alerta WhatsApp aberto em '+fmtData(r.alertaEnviadoEm):'<br>💬 Alerta ainda não enviado')
+  +(r.status==='entregue'?'<br>✅ Retirado por '+esc(r.retiradoPor)+' em '+fmtData(r.retiradoEm):'')
+  +(r.status==='cancelado'?'<br>🚫 Cancelado por '+esc(r.canceladoPor)+' em '+fmtData(r.canceladoEm)+': '+esc(r.canceladoMotivo):'')
+  +(r.editadoEm?'<br>✏️ Editado por '+esc(r.editadoPor)+' em '+fmtData(r.editadoEm)+' ('+(r.historicoEdicoes||[]).length+' edição(ões))':'')
+  +'</span>'
+  +(r.foto?'<img src="'+r.foto+'" alt="Foto da encomenda '+esc(r.id)+'" style="width:74px;height:74px;object-fit:cover;border-radius:9px">':'')
+  +'<span style="display:flex;flex-direction:column;gap:6px">'
+  +(r.status==='aguardando'?'<button data-enc-retirar="'+r.id+'">✅ Confirmar entrega</button>':'')
+  +(r.whats?'<button class="sec" data-enc-whats="'+r.id+'">💬 Avisar no WhatsApp</button>':'')
+  +(editavel?'<button class="sec" data-enc-editar="'+r.id+'">✏️ Editar</button>':'')
+  +(r.status!=='cancelado'?'<button class="sec" data-enc-cancelar="'+r.id+'">🚫 Cancelar</button>':'')
+  +'</span></div>';}).join('')
+  :'<p class="muted">Nenhuma encomenda encontrada.</p>';
+ document.querySelectorAll('[data-enc-whats]').forEach(b=>b.onclick=()=>{const r=encomendas.find(x=>x.id===b.dataset.encWhats);
+  r.alertaEnviadoEm=Date.now();salvarEnc();window.open(linkWhatsEnc(r),'_blank');renderEnc();});
+ document.querySelectorAll('[data-enc-retirar]').forEach(b=>b.onclick=()=>{const r=encomendas.find(x=>x.id===b.dataset.encRetirar);
+  const quem=prompt('Nome de quem está retirando a encomenda '+r.id+':',r.morador);if(!quem)return;
+  r.status='entregue';r.retiradoPor=quem.trim();r.retiradoEm=Date.now();salvarEnc();renderEnc();
+  $e('encStatus').textContent='✅ Entrega confirmada: '+r.id+' retirado por '+r.retiradoPor+'.';});
+ document.querySelectorAll('[data-enc-cancelar]').forEach(b=>b.onclick=()=>{const r=encomendas.find(x=>x.id===b.dataset.encCancelar);
+  const motivo=prompt('Motivo do cancelamento de '+r.id+' (o registro continua no histórico, não é excluído):');if(!motivo)return;
+  r.status='cancelado';r.canceladoMotivo=motivo.trim();r.canceladoPor=usuarioEnc().usuario;r.canceladoEm=Date.now();
+  salvarEnc();renderEnc();$e('encStatus').textContent='🚫 '+r.id+' cancelado e mantido no histórico.';});
+ document.querySelectorAll('[data-enc-editar]').forEach(b=>b.onclick=()=>editarEnc(b.dataset.encEditar));}
+function limparFormEnc(){['encEntregador','encEmpresa','encPlaca','encBloco','encApto','encMorador','encWhats','encDescricao','encRastreio','encObs'].forEach(id=>$e(id).value='');
+ $e('encFoto').value='';fotoAtual='';$e('encFotoPrev').innerHTML='';editandoId=null;
+ $e('encSalvar').textContent='✅ Confirmar recebimento';$e('encCancelarEdicao').style.display='none';$e('encEditando').style.display='none';}
+function editarEnc(id){const r=encomendas.find(x=>x.id===id),u=usuarioEnc();
+ if(!podeEditarEnc(r,u)){alert('🔒 Passaram 2 horas do registro: agora só o administrador pode editar.');return;}
+ editandoId=id;
+ $e('encPlataforma').value=r.plataforma;$e('encEntregador').value=r.entregador||'';$e('encEmpresa').value=r.empresa||'';
+ $e('encPlaca').value=r.placa||'';$e('encBloco').value=r.bloco;$e('encApto').value=r.apto;$e('encMorador').value=r.morador;
+ $e('encWhats').value=r.whats||'';$e('encDescricao').value=r.descricao||'';$e('encRastreio').value=r.rastreio||'';$e('encObs').value=r.obs||'';
+ fotoAtual=r.foto||'';$e('encFotoPrev').innerHTML=fotoAtual?'<img src="'+fotoAtual+'" alt="Foto da encomenda" style="width:110px;border-radius:10px;margin:6px 0">':'';
+ $e('encSalvar').textContent='💾 Salvar edição de '+id;$e('encCancelarEdicao').style.display='';
+ $e('encEditando').style.display='';$e('encEditando').innerHTML='✏️ Editando <strong>'+esc(id)+'</strong> (recebido em '+fmtData(r.criadoEm)+').';
+ window.scrollTo({top:0,behavior:'smooth'});}
+$e('encFoto').onchange=()=>{const f=$e('encFoto').files[0];if(!f)return;
+ const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const esc2=Math.min(1,640/img.width);
+  c.width=img.width*esc2;c.height=img.height*esc2;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  fotoAtual=c.toDataURL('image/jpeg',0.72);
+  $e('encFotoPrev').innerHTML='<img src="'+fotoAtual+'" alt="Foto da encomenda" style="width:110px;border-radius:10px;margin:6px 0">';
+  URL.revokeObjectURL(img.src);};img.src=URL.createObjectURL(f);};
+$e('encMorador').onchange=()=>{const m=moradores.find(x=>x.nome.toLowerCase()===$e('encMorador').value.trim().toLowerCase());
+ if(m){$e('encBloco').value=m.bloco;$e('encApto').value=m.apto;$e('encWhats').value=m.whats;}};
+$e('encVoz').onclick=()=>{const SR=window.SpeechRecognition||window.webkitSpeechRecognition;
+ if(!SR){$e('encStatus').textContent='🎤 Voz não disponível neste navegador — digite bloco, apartamento e nome.';return;}
+ const rec=new SR();rec.lang='pt-BR';rec.interimResults=false;
+ $e('encStatus').textContent='🎤 Ouvindo... entregador, fale o bloco, o apartamento e o nome do morador.';
+ rec.onresult=e=>{const texto=e.results[0][0].transcript;
+  const mb=texto.match(/bloco\s+([a-z0-9]+)/i),ma=texto.match(/(?:apartamento|apto|ap)\s+(\d+)/i);
+  if(mb)$e('encBloco').value=mb[1].toUpperCase();
+  if(ma)$e('encApto').value=ma[1];
+  const nome=texto.replace(/bloco\s+[a-z0-9]+/i,'').replace(/(?:apartamento|apto|ap)\s+\d+/i,'').trim();
+  if(nome)$e('encMorador').value=nome.replace(/\b\w/g,c=>c.toUpperCase());
+  $e('encStatus').textContent='🎤 Ouvi: "'+texto+'" — confira os campos antes de confirmar.';};
+ rec.onerror=()=>{$e('encStatus').textContent='🎤 Não consegui ouvir — digite os dados.';};
+ rec.start();};
+$e('encSalvar').onclick=()=>{const u=usuarioEnc();
+ if(!podeEnc(u)){alert('🔒 Só porteiro ou administrador registra encomendas. Faça login.');return;}
+ const dados={plataforma:$e('encPlataforma').value,entregador:$e('encEntregador').value.trim(),empresa:$e('encEmpresa').value.trim(),
+  placa:$e('encPlaca').value.trim().toUpperCase(),bloco:$e('encBloco').value.trim(),apto:$e('encApto').value.trim(),
+  morador:$e('encMorador').value.trim(),whats:$e('encWhats').value.trim(),descricao:$e('encDescricao').value.trim(),
+  rastreio:$e('encRastreio').value.trim(),obs:$e('encObs').value.trim(),foto:fotoAtual};
+ if(!dados.bloco||!dados.apto||!dados.morador){$e('encStatus').textContent='⚠️ Informe bloco, apartamento e nome do morador.';return;}
+ // cadastra/atualiza morador para reutilizar
+ const mi=moradores.findIndex(m=>m.bloco.toLowerCase()===dados.bloco.toLowerCase()&&m.apto===dados.apto&&m.nome.toLowerCase()===dados.morador.toLowerCase());
+ if(mi>=0){if(dados.whats)moradores[mi].whats=dados.whats;}
+ else moradores.push({bloco:dados.bloco,apto:dados.apto,nome:dados.morador,whats:dados.whats});
+ if(editandoId){const r=encomendas.find(x=>x.id===editandoId);
+  if(!podeEditarEnc(r,u)){alert('🔒 Passaram 2 horas do registro: agora só o administrador pode editar.');return;}
+  Object.assign(r,dados);r.editadoEm=Date.now();r.editadoPor=u.usuario;
+  r.historicoEdicoes=(r.historicoEdicoes||[]).concat([{por:u.usuario,em:r.editadoEm}]);
+  salvarEnc();const id=r.id;limparFormEnc();renderEnc();
+  $e('encStatus').textContent='💾 '+id+' editado por '+u.usuario+'.';return;}
+ const reg=Object.assign({id:gerarIdEnc(),status:'aguardando',criadoEm:Date.now(),criadoPor:u.usuario,
+  alertaEnviadoEm:null,retiradoPor:'',retiradoEm:null,canceladoMotivo:'',historicoEdicoes:[]},dados);
+ encomendas.push(reg);salvarEnc();limparFormEnc();renderEnc();
+ if(reg.whats){reg.alertaEnviadoEm=Date.now();salvarEnc();renderEnc();
+  window.open(linkWhatsEnc(reg),'_blank');
+  $e('encStatus').textContent='✅ '+reg.id+' recebido! Abrimos o WhatsApp do morador com o alerta pronto — toque em enviar.';}
+ else $e('encStatus').textContent='✅ '+reg.id+' recebido! Sem WhatsApp cadastrado: avise o morador por outro meio.';};
+$e('encCancelarEdicao').onclick=()=>{limparFormEnc();$e('encStatus').textContent='Edição cancelada.';};
+$e('encBusca').oninput=renderEnc;$e('encFiltro').onchange=renderEnc;
+$e('irLoginEnc').onclick=()=>{mostrarAba('cameras');const el=$e('camUser');if(el)el.focus();};
+document.querySelectorAll('.abas button').forEach(b=>b.addEventListener('click',()=>setTimeout(aplicarPapeisEnc,50)));
+$e('camLogin').addEventListener('click',()=>setTimeout(aplicarPapeisEnc,500));
+$e('camLogout').addEventListener('click',()=>setTimeout(aplicarPapeisEnc,150));
+aplicarPapeisEnc();
+// exposto para teste da lógica
+window.__encTeste={gerarIdEnc,podeEditarEnc,linkWhatsEnc};
+})();
 </script>
 </body></html>
