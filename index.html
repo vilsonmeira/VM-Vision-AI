@@ -34,7 +34,7 @@ input[type=range]{padding:0}
 .aba{display:none}.aba.ativa{display:block}
 body:not(.eh-admin) [data-placa]{display:none!important}
 </style></head><body>
-<header class="wrap"><h1>👁️ VM Vision AI</h1><p class="sub">Objetos e pessoas pela câmera do celular ou PC · abas por módulo v3 · encomendas</p></header>
+<header class="wrap"><h1>👁️ VM Vision AI</h1><p class="sub">Objetos e pessoas pela câmera do celular ou PC · abas por módulo v4 · morador</p></header>
 <main class="wrap">
 <div class="stage"><video id="video" autoplay muted playsinline></video><canvas id="overlay"></canvas><div id="guiaPlaca"><span>🚗 Posicione a placa aqui</span></div></div>
 <nav class="abas" role="tablist" aria-label="Módulos do VM Vision AI">
@@ -42,6 +42,7 @@ body:not(.eh-admin) [data-placa]{display:none!important}
 <button data-aba="carros" id="abaBtnCarros">🚗 Portão de Carros</button>
 <button data-aba="pedestre">🚶 Portão Pedestre</button>
 <button data-aba="encomendas" id="abaBtnEncomendas">📦 Encomendas</button>
+<button data-aba="morador" id="abaBtnMorador">🏠 Morador</button>
 <button data-aba="cameras">📹 Câmeras</button>
 <button data-aba="admin">⚙️ Administração</button>
 </nav>
@@ -210,6 +211,56 @@ body:not(.eh-admin) [data-placa]{display:none!important}
 <div id="encLista"></div>
 </div>
 </section>
+<section class="aba" id="aba-morador">
+<div class="card" id="morBloqueado" style="display:none;text-align:center">
+<h2>🔒 ÁREA DO MORADOR</h2>
+<p class="muted">Faça login com seu usuário de <strong>morador</strong> (cadastrado pelo administrador) para ver suas encomendas, reclamações, atas e anúncios. Porteiro, zelador e administrador também entram aqui para atender e publicar.</p>
+<div class="controls"><button id="irLoginMor">🔐 Fazer login</button></div>
+</div>
+<div class="card" id="morCard" style="display:none"><h2>🏠 ÁREA DO MORADOR</h2>
+<p class="muted" id="morIdent"></p>
+<div id="morEncomendasBox">
+<h2 style="margin-top:16px">📦 MINHAS ENCOMENDAS</h2>
+<p class="muted">Somente o histórico de recebimento e entrega das <strong>suas</strong> encomendas, em qualquer data.</p>
+<div class="linha">
+<div><label>De</label><input id="morEncDe" type="date"></div>
+<div><label>Até</label><input id="morEncAte" type="date"></div>
+<div><label>Status</label><select id="morEncFiltro"><option value="">Todos</option><option value="aguardando">Aguardando retirada</option><option value="entregue">Entregue</option><option value="cancelado">Cancelado</option></select></div>
+</div>
+<div id="morEncLista"></div>
+</div>
+<h2 style="margin-top:20px">📣 ANÚNCIOS DO ZELADOR</h2>
+<div id="morAnuncios"></div>
+<div id="morAnuncioForm" style="display:none">
+<div class="linha"><div><label>Título do anúncio</label><input id="anuTitulo" placeholder="Ex.: Limpeza da caixa d'água"></div>
+<div><label>Válido até</label><input id="anuValidade" type="date"></div></div>
+<label>Texto do anúncio</label><input id="anuTexto" placeholder="Escreva o aviso para os moradores">
+<div class="controls"><button id="anuSalvar">📣 Publicar anúncio</button></div>
+</div>
+<h2 style="margin-top:20px">⚠️ RECLAMAÇÕES E ALERTAS</h2>
+<div id="morReclForm">
+<div class="linha"><div><label>Categoria</label><select id="recCategoria"><option value="portaria">Portaria / entregas</option><option value="limpeza">Limpeza</option><option value="manutencao">Manutenção</option><option value="areas">Áreas comuns</option><option value="barulho">Barulho</option><option value="outros">Outros</option></select></div></div>
+<label>Descrição</label><input id="recDescricao" placeholder="Descreva o problema">
+<label>📸 Foto (opcional)</label><input id="recFoto" type="file" accept="image/*" capture="environment">
+<div id="recFotoPrev"></div>
+<div class="controls"><button id="recSalvar">⚠️ Registrar reclamação</button></div>
+</div>
+<div id="morReclLista"></div>
+<h2 style="margin-top:20px">📜 ATAS DE REUNIÃO E ASSEMBLEIA</h2>
+<div id="morAtas"></div>
+<div id="morAtaForm" style="display:none">
+<div id="ataEditando" class="muted" style="display:none"></div>
+<div class="linha"><div><label>Data da reunião</label><input id="ataData" type="date"></div>
+<div><label>Título</label><input id="ataTitulo" placeholder="Ex.: Assembleia ordinária"></div></div>
+<label>Texto da ata</label><textarea id="ataTexto" rows="5" style="width:100%" placeholder="Resumo das decisões da reunião"></textarea>
+<label>📎 Anexo / foto da ata (opcional)</label><input id="ataFoto" type="file" accept="image/*">
+<div id="ataFotoPrev"></div>
+<div class="controls"><button id="ataSalvar">📜 Publicar ata</button><button id="ataCancelarEdicao" class="sec" style="display:none">↩️ Cancelar edição</button></div>
+</div>
+<div id="morStatus" class="muted" style="margin-top:10px"></div>
+<p class="muted">Encomendas, reclamações, atas e anúncios ficam salvos neste aparelho nesta versão e o histórico <strong>não pode ser excluído</strong>. O morador vê somente as próprias encomendas e reclamações.</p>
+</div>
+</section>
 <section class="aba" id="aba-cameras">
 <div class="card" id="camerasCard"><h2>📹 CÂMERAS COMPARTILHADAS — PORTEIRO, ZELADOR E ADMINISTRADOR</h2>
 <p class="muted">Cada celular cadastrado pode virar uma câmera. O <strong>administrador</strong> cadastra câmeras e usuários e autoriza quem vê cada câmera; <strong>porteiro</strong> e <strong>zelador</strong> veem só as câmeras autorizadas para eles. A câmera só transmite quando o dono do aparelho toca em transmitir, com aviso bem visível na tela. Sem gravação automática.</p>
@@ -223,7 +274,8 @@ body:not(.eh-admin) [data-placa]{display:none!important}
 <div class="controls"><button id="addCam">➕ Adicionar câmera (gera código)</button></div>
 <div class="linha"><div><label>Novo usuário</label><input id="novoCamUser" placeholder="Ex.: porteiro1"></div>
 <div><label>Senha do usuário</label><input id="novoCamPass" type="password"></div>
-<div><label>Papel</label><select id="novoCamPapel"><option value="porteiro">Porteiro</option><option value="zelador">Zelador</option><option value="administrador">Administrador</option></select></div></div>
+<div><label>Papel</label><select id="novoCamPapel"><option value="porteiro">Porteiro</option><option value="zelador">Zelador</option><option value="administrador">Administrador</option><option value="morador">Morador</option></select></div></div>
+<div class="linha" id="novoMoradorCampos" style="display:none"><div><label>Nome do morador</label><input id="novoMoradorNome" placeholder="Nome completo"></div><div><label>Bloco</label><input id="novoMoradorBloco" placeholder="Ex.: B"></div><div><label>Apartamento</label><input id="novoMoradorApto" placeholder="Ex.: 204"></div><div><label>WhatsApp do morador</label><input id="novoMoradorWhats" inputmode="tel" placeholder="Ex.: 11 99999-8888"></div></div>
 <div class="controls"><button id="addCamUser" class="sec">👤 Cadastrar usuário</button></div>
 <div id="listaCamUsers"></div>
 </div>
@@ -837,7 +889,7 @@ function renderCameras(){
  $d('camLogout').style.display=u?'':'none';
  $d('camAdmin').style.display=(u&&u.papel==='administrador')?'':'none';
  if(u&&u.papel==='administrador'){
-  $d('listaCamUsers').innerHTML=camDB.usuarios.map(x=>'<div class="placa-item"><span>👤 <strong>'+x.usuario+'</strong> — '+x.papel+(x.papel!=='administrador'?'<br><span class="muted">Câmeras: '+camDB.cameras.map(c=>'<label style="display:inline"><input type="checkbox" style="width:auto" data-autoriza="'+x.usuario+'|'+c.codigo+'" '+((x.cameras||[]).includes(c.codigo)?'checked':'')+'> '+c.nome+'</label>').join(' ')+'</span>':'')+'</span>'+(x.usuario!==u.usuario?'<button class="sec" data-revoga="'+x.usuario+'">Revogar</button>':'')+'</div>').join('')
+  $d('listaCamUsers').innerHTML=camDB.usuarios.map(x=>'<div class="placa-item"><span>👤 <strong>'+x.usuario+'</strong> — '+x.papel+(x.papel==='morador'?'<br><span class="muted">🏠 '+ (x.nome||'') +' · Bloco '+(x.bloco||'')+' · Apto '+(x.apto||'')+'</span>':x.papel!=='administrador'?'<br><span class="muted">Câmeras: '+camDB.cameras.map(c=>'<label style="display:inline"><input type="checkbox" style="width:auto" data-autoriza="'+x.usuario+'|'+c.codigo+'" '+((x.cameras||[]).includes(c.codigo)?'checked':'')+'> '+c.nome+'</label>').join(' ')+'</span>':'')+'</span>'+(x.usuario!==u.usuario?'<button class="sec" data-revoga="'+x.usuario+'">Revogar</button>':'')+'</div>').join('')
    +camDB.cameras.map(c=>'<div class="placa-item"><span>📹 <strong>'+c.nome+'</strong><br><span class="muted">Código: '+c.codigo+'</span></span><button class="sec" data-removecam="'+c.codigo+'">Remover</button></div>').join('');
   document.querySelectorAll('[data-autoriza]').forEach(ch=>ch.onchange=()=>{const[usr,cod]=ch.dataset.autoriza.split('|');const x=camDB.usuarios.find(y=>y.usuario===usr);x.cameras=x.cameras||[];x.cameras=ch.checked?[...new Set([...x.cameras,cod])]:x.cameras.filter(c=>c!==cod);salvarCamDB();renderCameras();});
   document.querySelectorAll('[data-revoga]').forEach(b=>b.onclick=()=>{camDB.usuarios=camDB.usuarios.filter(x=>x.usuario!==b.dataset.revoga);salvarCamDB();renderCameras();camStatus('Acesso revogado.');});
@@ -861,7 +913,11 @@ $d('addCam').onclick=()=>{const nome=$d('novaCamNome').value.trim();if(!nome){ca
 $d('addCamUser').onclick=async()=>{const usuario=$d('novoCamUser').value.trim().toLowerCase(),senha=$d('novoCamPass').value,papel=$d('novoCamPapel').value;
  if(!usuario||senha.length<4){camStatus('Usuário e senha de pelo menos 4 caracteres.');return;}
  if(camDB.usuarios.some(x=>x.usuario===usuario)){camStatus('Esse usuário já existe.');return;}
- camDB.usuarios.push({usuario,hash:await hashCam(senha),papel,cameras:[]});salvarCamDB();renderCameras();camStatus('Usuário '+usuario+' ('+papel+') cadastrado. Marque as câmeras que ele pode ver.');};
+ const novo={usuario,hash:await hashCam(senha),papel,cameras:[]};
+ if(papel==='morador'){novo.nome=document.getElementById('novoMoradorNome').value.trim();novo.bloco=document.getElementById('novoMoradorBloco').value.trim();novo.apto=document.getElementById('novoMoradorApto').value.trim();novo.whats=document.getElementById('novoMoradorWhats').value.trim();
+  if(!novo.nome||!novo.bloco||!novo.apto){camStatus('Para morador, informe nome, bloco e apartamento.');return;}}
+ camDB.usuarios.push(novo);salvarCamDB();renderCameras();camStatus('Usuário '+usuario+' ('+papel+') cadastrado.'+(papel==='morador'?' Ele vê só as encomendas do Bloco '+novo.bloco+' · Apto '+novo.apto+'.':' Marque as câmeras que ele pode ver.'));};
+document.getElementById('novoCamPapel').onchange=e=>{document.getElementById('novoMoradorCampos').style.display=e.target.value==='morador'?'':'none';};
 const RTC_CFG={iceServers:[{urls:'stun:stun.l.google.com:19302'}]};
 $d('txStart').onclick=async()=>{
  const codigo=$d('txCodigo').value.trim().toUpperCase(),nome=$d('txNome').value.trim()||'Câmera';
@@ -958,11 +1014,12 @@ document.getElementById('camLogin').addEventListener('click',()=>{
  setTimeout(()=>{const u=aplicarPapeisAbas();
   if(u&&u.papel==='porteiro')mostrarAba('carros');
   else if(u&&u.papel==='administrador')mostrarAba('admin');
+  else if(u&&u.papel==='morador')mostrarAba('morador');
  },400);
 });
 document.getElementById('camLogout').addEventListener('click',()=>setTimeout(()=>{aplicarPapeisAbas();mostrarAba('visao');},100));
 aplicarPapeisAbas();
-(function(){const u=usuarioAtualVM();if(u&&u.papel==='porteiro')mostrarAba('carros');})();
+(function(){const u=usuarioAtualVM();if(u&&u.papel==='porteiro')mostrarAba('carros');else if(u&&u.papel==='morador')mostrarAba('morador');})();
 </script>
 <script>
 /* ===== 📦 Encomendas: recebimento e entrega (Correios e plataformas) ===== */
@@ -1110,6 +1167,195 @@ $e('camLogout').addEventListener('click',()=>setTimeout(aplicarPapeisEnc,150));
 aplicarPapeisEnc();
 // exposto para teste da lógica
 window.__encTeste={gerarIdEnc,podeEditarEnc,linkWhatsEnc};
+})();
+</script>
+<script>
+/* ===== 🏠 Morador: encomendas próprias, reclamações, atas e anúncios do zelador ===== */
+(function(){
+const $m=id=>document.getElementById(id);
+const escM=s=>String(s==null?'':s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const norm=s=>String(s||'').normalize('NFD').replace(/[\u0300-\u036f]/g,'').trim().toLowerCase();
+const digitos=s=>String(s||'').replace(/\D/g,'');
+let reclamacoes=JSON.parse(localStorage.getItem('vmvision_reclamacoes')||'[]');
+let atas=JSON.parse(localStorage.getItem('vmvision_atas')||'[]');
+let anuncios=JSON.parse(localStorage.getItem('vmvision_anuncios')||'[]');
+let seqMor=JSON.parse(localStorage.getItem('vmvision_morador_seq')||'{}');
+let recFotoAtual='',ataFotoAtual='',editandoAta=null;
+function salvarMor(){localStorage.setItem('vmvision_reclamacoes',JSON.stringify(reclamacoes));
+ localStorage.setItem('vmvision_atas',JSON.stringify(atas));
+ localStorage.setItem('vmvision_anuncios',JSON.stringify(anuncios));
+ localStorage.setItem('vmvision_morador_seq',JSON.stringify(seqMor));}
+function usuarioMor(){return (typeof usuarioAtualVM==='function')?usuarioAtualVM():null;}
+function ehMorador(u){return !!u&&u.papel==='morador';}
+function ehEquipe(u){return !!u&&['administrador','zelador','porteiro'].includes(u.papel);}
+function fmtM(ts){return new Date(ts).toLocaleString('pt-BR',{day:'2-digit',month:'2-digit',year:'numeric',hour:'2-digit',minute:'2-digit'});}
+function gerarIdMor(prefixo){const d=new Date();
+ const chave=d.getFullYear()+String(d.getMonth()+1).padStart(2,'0')+String(d.getDate()).padStart(2,'0');
+ const k=prefixo+chave;seqMor[k]=(seqMor[k]||0)+1;
+ return prefixo+'-'+chave+'-'+String(seqMor[k]).padStart(4,'0');}
+/* privacidade: encomenda é do morador só se bloco+apto batem E (nome igual ou WhatsApp igual) */
+function encomendaDoMorador(reg,u){
+ if(!ehMorador(u)||!reg)return false;
+ if(norm(reg.bloco)!==norm(u.bloco)||String(reg.apto).trim()!==String(u.apto).trim())return false;
+ const nomeOk=u.nome&&norm(reg.morador)===norm(u.nome);
+ const whatsOk=u.whats&&reg.whats&&digitos(u.whats)===digitos(reg.whats);
+ return !!(nomeOk||whatsOk);}
+const CATEGORIAS={portaria:{rotulo:'Portaria / entregas',responsavel:'porteiro'},
+ limpeza:{rotulo:'Limpeza',responsavel:'zelador'},
+ manutencao:{rotulo:'Manutenção',responsavel:'zelador'},
+ areas:{rotulo:'Áreas comuns',responsavel:'zelador'},
+ barulho:{rotulo:'Barulho',responsavel:'administrador'},
+ outros:{rotulo:'Outros',responsavel:'administrador'}};
+function podeResponderRec(rec,u){if(!u)return false;
+ return u.papel==='administrador'||u.papel===CATEGORIAS[rec.categoria].responsavel;}
+function statusRec(s){return s==='resolvida'?'✅ Resolvida':s==='andamento'?'🔧 Em andamento':'⚠️ Aberta';}
+function statusEncM(s){return s==='entregue'?'✅ Entregue':s==='cancelado'?'🚫 Cancelado':'🕘 Aguardando retirada';}
+function fotoReduzida(input,cb){const f=input.files[0];if(!f){cb('');return;}
+ const img=new Image();img.onload=()=>{const c=document.createElement('canvas');const e=Math.min(1,640/img.width);
+  c.width=img.width*e;c.height=img.height*e;c.getContext('2d').drawImage(img,0,0,c.width,c.height);
+  cb(c.toDataURL('image/jpeg',0.72));URL.revokeObjectURL(img.src);};img.src=URL.createObjectURL(f);}
+function aplicarPapeisMor(){const u=usuarioMor(),logado=!!u;
+ $m('morCard').style.display=logado?'':'none';
+ $m('morBloqueado').style.display=logado?'none':'';
+ // morador não acessa abas da portaria/administração
+ const btnAdmin=document.querySelector('[data-aba="admin"]');
+ if(btnAdmin)btnAdmin.style.display=ehMorador(u)?'none':'';
+ // alerta visual: reclamações abertas para o papel / anúncios novos para o morador
+ let alerta=0;
+ if(ehEquipe(u))alerta=reclamacoes.filter(r=>r.status!=='resolvida'&&podeResponderRec(r,u)).length;
+ if(ehMorador(u)){const visto=+localStorage.getItem('vmvision_anuncios_vistos')||0;
+  alerta=anuncios.filter(a=>a.criadoEm>visto).length;}
+ $m('abaBtnMorador').textContent='🏠 Morador'+(alerta?' ('+alerta+')':'');
+ if(logado)renderMor();}
+function renderMor(){const u=usuarioMor();if(!u)return;
+ $m('morIdent').innerHTML=ehMorador(u)
+  ?'👤 <strong>'+escM(u.nome||u.usuario)+'</strong> · Bloco '+escM(u.bloco)+' · Apto '+escM(u.apto)+' — você vê somente as suas encomendas e reclamações.'
+  :'👤 <strong>'+escM(u.usuario)+'</strong> ('+escM(u.papel)+') — atenda reclamações, publique atas e anúncios conforme seu papel.';
+ $m('morEncomendasBox').style.display=ehMorador(u)?'':'none';
+ $m('morReclForm').style.display=ehMorador(u)?'':'none';
+ $m('morAnuncioForm').style.display=(u.papel==='zelador'||u.papel==='administrador')?'':'none';
+ $m('morAtaForm').style.display=(u.papel==='zelador'||u.papel==='administrador')?'':'none';
+ if(ehMorador(u)){renderMinhasEncomendas();
+  localStorage.setItem('vmvision_anuncios_vistos',String(Date.now()));}
+ renderAnuncios(u);renderReclamacoes(u);renderAtas(u);}
+function renderMinhasEncomendas(){const u=usuarioMor();
+ const todas=JSON.parse(localStorage.getItem('vmvision_encomendas')||'[]');
+ const de=$m('morEncDe').value?new Date($m('morEncDe').value+'T00:00:00').getTime():0;
+ const ate=$m('morEncAte').value?new Date($m('morEncAte').value+'T23:59:59').getTime():Infinity;
+ const f=$m('morEncFiltro').value;
+ const lista=todas.filter(r=>encomendaDoMorador(r,u)&&(!f||r.status===f)&&r.criadoEm>=de&&r.criadoEm<=ate)
+  .sort((a,b)=>b.criadoEm-a.criadoEm);
+ $m('morEncLista').innerHTML=lista.length?lista.map(r=>
+  '<div class="placa-item" style="align-items:flex-start"><span style="flex:1"><strong>'+escM(r.id)+'</strong> · '+statusEncM(r.status)+'<br>'
+  +'📦 '+escM(r.plataforma)+(r.descricao?' — '+escM(r.descricao):'')+'<br><span class="muted">Recebido na portaria em '+fmtM(r.criadoEm)
+  +(r.rastreio?' · Rastreio '+escM(r.rastreio):'')
+  +(r.status==='entregue'?'<br>✅ Retirado por '+escM(r.retiradoPor)+' em '+fmtM(r.retiradoEm):'')
+  +(r.status==='cancelado'?'<br>🚫 Cancelado: '+escM(r.canceladoMotivo):'')+'</span></span>'
+  +(r.foto?'<img src="'+r.foto+'" alt="Foto da encomenda '+escM(r.id)+'" style="width:74px;height:74px;object-fit:cover;border-radius:9px">':'')
+  +'</div>').join('')
+  :'<p class="muted">Nenhuma encomenda sua neste período.</p>';}
+function renderAnuncios(u){const hoje=new Date().toDateString();
+ const lista=anuncios.slice().sort((a,b)=>b.criadoEm-a.criadoEm);
+ $m('morAnuncios').innerHTML=lista.length?lista.map(a=>{
+  const vencido=a.validade&&new Date(a.validade+'T23:59:59')<new Date();
+  return '<div class="placa-item" style="align-items:flex-start"><span style="flex:1">📣 <strong>'+escM(a.titulo)+'</strong>'
+  +(vencido?' <span class="muted">(encerrado)</span>':' <span class="muted">(vigente)</span>')+'<br>'+escM(a.texto)
+  +'<br><span class="muted">'+escM(a.id)+' · publicado por '+escM(a.autor)+' ('+escM(a.papel)+') em '+fmtM(a.criadoEm)
+  +(a.validade?' · válido até '+new Date(a.validade+'T12:00:00').toLocaleDateString('pt-BR'):'')+'</span></span></div>';}).join('')
+  :'<p class="muted">Nenhum anúncio do zelador ainda.</p>';}
+function renderReclamacoes(u){
+ const visiveis=ehMorador(u)?reclamacoes.filter(r=>r.usuario===u.usuario):reclamacoes;
+ const lista=visiveis.slice().sort((a,b)=>b.criadoEm-a.criadoEm);
+ $m('morReclLista').innerHTML=(ehEquipe(u)?'<p class="muted">Reclamações dos moradores — responda as da sua responsabilidade; o histórico não pode ser excluído.</p>':'')
+  +(lista.length?lista.map(r=>'<div class="placa-item" style="align-items:flex-start"><span style="flex:1">'
+  +'<strong>'+escM(r.id)+'</strong> · '+statusRec(r.status)+' · '+escM(CATEGORIAS[r.categoria].rotulo)
+  +' <span class="muted">(responsável: '+CATEGORIAS[r.categoria].responsavel+')</span><br>'+escM(r.descricao)
+  +'<br><span class="muted">'+escM(r.nome)+' · Bloco '+escM(r.bloco)+' · Apto '+escM(r.apto)+' · '+fmtM(r.criadoEm)+'</span>'
+  +(r.resposta?'<br>💬 <strong>Resposta de '+escM(r.respondidoPor)+' ('+escM(r.respondidoPapel)+') em '+fmtM(r.respondidoEm)+':</strong> '+escM(r.resposta):'')
+  +'</span>'
+  +(r.foto?'<img src="'+r.foto+'" alt="Foto da reclamação '+escM(r.id)+'" style="width:74px;height:74px;object-fit:cover;border-radius:9px">':'')
+  +(podeResponderRec(r,u)&&r.status!=='resolvida'
+    ?'<span style="display:flex;flex-direction:column;gap:6px"><button data-rec-responder="'+r.id+'">💬 Responder</button>'
+     +'<button class="sec" data-rec-andamento="'+r.id+'">🔧 Em andamento</button>'
+     +'<button class="sec" data-rec-resolver="'+r.id+'">✅ Resolver</button></span>':'')
+  +'</div>').join(''):'<p class="muted">Nenhuma reclamação registrada.</p>');
+ document.querySelectorAll('[data-rec-responder]').forEach(b=>b.onclick=()=>{const r=reclamacoes.find(x=>x.id===b.dataset.recResponder);
+  const resp=prompt('Resposta para a reclamação '+r.id+':',r.resposta||'');if(!resp)return;
+  r.resposta=resp.trim();r.respondidoPor=u.usuario;r.respondidoPapel=u.papel;r.respondidoEm=Date.now();
+  if(r.status==='aberta')r.status='andamento';
+  salvarMor();renderMor();$m('morStatus').textContent='💬 Resposta registrada em '+r.id+'.';});
+ const mudar=(id,status)=>{const r=reclamacoes.find(x=>x.id===id);r.status=status;
+  r.respondidoPor=u.usuario;r.respondidoPapel=u.papel;r.respondidoEm=Date.now();
+  salvarMor();renderMor();aplicarPapeisMor();};
+ document.querySelectorAll('[data-rec-andamento]').forEach(b=>b.onclick=()=>mudar(b.dataset.recAndamento,'andamento'));
+ document.querySelectorAll('[data-rec-resolver]').forEach(b=>b.onclick=()=>mudar(b.dataset.recResolver,'resolvida'));}
+function renderAtas(u){const lista=atas.slice().sort((a,b)=>b.data.localeCompare(a.data)||b.criadoEm-a.criadoEm);
+ $m('morAtas').innerHTML=lista.length?lista.map(a=>
+  '<div class="placa-item" style="align-items:flex-start"><span style="flex:1">📜 <strong>'+escM(a.titulo)+'</strong>'
+  +'<br><span class="muted">'+escM(a.id)+' · reunião de '+new Date(a.data+'T12:00:00').toLocaleDateString('pt-BR')
+  +' · publicada por '+escM(a.autor)+' ('+escM(a.papel)+') em '+fmtM(a.criadoEm)
+  +(a.editadoEm?'<br>✏️ Editada por '+escM(a.editadoPor)+' em '+fmtM(a.editadoEm)+' ('+(a.historicoEdicoes||[]).length+' edição(ões))':'')
+  +'</span><br>'+escM(a.texto)+'</span>'
+  +(a.foto?'<img src="'+a.foto+'" alt="Anexo da ata '+escM(a.id)+'" style="width:90px;height:90px;object-fit:cover;border-radius:9px">':'')
+  +(u.papel==='administrador'?'<button class="sec" data-ata-editar="'+a.id+'">✏️ Editar</button>':'')
+  +'</div>').join('')
+  :'<p class="muted">Nenhuma ata publicada ainda.</p>';
+ document.querySelectorAll('[data-ata-editar]').forEach(b=>b.onclick=()=>{const a=atas.find(x=>x.id===b.dataset.ataEditar);
+  editandoAta=a.id;$m('ataData').value=a.data;$m('ataTitulo').value=a.titulo;$m('ataTexto').value=a.texto;
+  ataFotoAtual=a.foto||'';$m('ataFotoPrev').innerHTML=ataFotoAtual?'<img src="'+ataFotoAtual+'" alt="Anexo da ata" style="width:110px;border-radius:10px;margin:6px 0">':'';
+  $m('ataSalvar').textContent='💾 Salvar edição de '+a.id;$m('ataCancelarEdicao').style.display='';
+  $m('ataEditando').style.display='';$m('ataEditando').innerHTML='✏️ Editando <strong>'+escM(a.id)+'</strong> — a edição fica registrada.';
+  $m('morAtaForm').scrollIntoView({behavior:'smooth'});});}
+$m('recFoto').onchange=()=>fotoReduzida($m('recFoto'),f=>{recFotoAtual=f;
+ $m('recFotoPrev').innerHTML=f?'<img src="'+f+'" alt="Foto da reclamação" style="width:110px;border-radius:10px;margin:6px 0">':'';});
+$m('ataFoto').onchange=()=>fotoReduzida($m('ataFoto'),f=>{ataFotoAtual=f;
+ $m('ataFotoPrev').innerHTML=f?'<img src="'+f+'" alt="Anexo da ata" style="width:110px;border-radius:10px;margin:6px 0">':'';});
+$m('recSalvar').onclick=()=>{const u=usuarioMor();
+ if(!ehMorador(u)){alert('🔒 Só o morador logado registra reclamação.');return;}
+ const descricao=$m('recDescricao').value.trim();
+ if(!descricao){$m('morStatus').textContent='⚠️ Descreva a reclamação.';return;}
+ const categoria=$m('recCategoria').value;
+ const rec={id:gerarIdMor('REC'),usuario:u.usuario,nome:u.nome||u.usuario,bloco:u.bloco||'',apto:u.apto||'',
+  categoria,descricao,foto:recFotoAtual,status:'aberta',criadoEm:Date.now(),resposta:''};
+ reclamacoes.push(rec);salvarMor();
+ $m('recDescricao').value='';$m('recFoto').value='';recFotoAtual='';$m('recFotoPrev').innerHTML='';
+ renderMor();aplicarPapeisMor();
+ $m('morStatus').textContent='⚠️ '+rec.id+' registrada! Alerta gerado para o '+CATEGORIAS[categoria].responsavel+'. Acompanhe o status aqui.';};
+$m('anuSalvar').onclick=()=>{const u=usuarioMor();
+ if(!u||!(u.papel==='zelador'||u.papel==='administrador')){alert('🔒 Só zelador ou administrador publica anúncio.');return;}
+ const titulo=$m('anuTitulo').value.trim(),texto=$m('anuTexto').value.trim();
+ if(!titulo||!texto){$m('morStatus').textContent='⚠️ Informe título e texto do anúncio.';return;}
+ const a={id:gerarIdMor('ANU'),titulo,texto,validade:$m('anuValidade').value||'',
+  autor:u.usuario,papel:u.papel,criadoEm:Date.now()};
+ anuncios.push(a);salvarMor();$m('anuTitulo').value='';$m('anuTexto').value='';$m('anuValidade').value='';
+ renderMor();$m('morStatus').textContent='📣 '+a.id+' publicado para os moradores.';};
+$m('ataSalvar').onclick=()=>{const u=usuarioMor();
+ if(!u||!(u.papel==='zelador'||u.papel==='administrador')){alert('🔒 Só zelador ou administrador publica ata.');return;}
+ const data=$m('ataData').value,titulo=$m('ataTitulo').value.trim(),texto=$m('ataTexto').value.trim();
+ if(!data||!titulo||!texto){$m('morStatus').textContent='⚠️ Informe data, título e texto da ata.';return;}
+ if(editandoAta){if(u.papel!=='administrador'){alert('🔒 Edição de ata é só do administrador.');return;}
+  const a=atas.find(x=>x.id===editandoAta);
+  a.data=data;a.titulo=titulo;a.texto=texto;a.foto=ataFotoAtual;
+  a.editadoEm=Date.now();a.editadoPor=u.usuario;
+  a.historicoEdicoes=(a.historicoEdicoes||[]).concat([{por:u.usuario,em:a.editadoEm}]);
+  salvarMor();const id=a.id;limparFormAta();renderMor();
+  $m('morStatus').textContent='💾 '+id+' editada e registrada.';return;}
+ const a={id:gerarIdMor('ATA'),data,titulo,texto,foto:ataFotoAtual,
+  autor:u.usuario,papel:u.papel,criadoEm:Date.now(),historicoEdicoes:[]};
+ atas.push(a);salvarMor();limparFormAta();renderMor();
+ $m('morStatus').textContent='📜 '+a.id+' publicada para os moradores.';};
+function limparFormAta(){editandoAta=null;ataFotoAtual='';
+ $m('ataData').value='';$m('ataTitulo').value='';$m('ataTexto').value='';$m('ataFoto').value='';
+ $m('ataFotoPrev').innerHTML='';$m('ataSalvar').textContent='📜 Publicar ata';
+ $m('ataCancelarEdicao').style.display='none';$m('ataEditando').style.display='none';}
+$m('ataCancelarEdicao').onclick=()=>{limparFormAta();$m('morStatus').textContent='Edição de ata cancelada.';};
+['morEncDe','morEncAte','morEncFiltro'].forEach(id=>$m(id).onchange=()=>{if(ehMorador(usuarioMor()))renderMinhasEncomendas();});
+$m('irLoginMor').onclick=()=>{mostrarAba('cameras');const el=$m('camUser');if(el)el.focus();};
+document.querySelectorAll('.abas button').forEach(b=>b.addEventListener('click',()=>setTimeout(aplicarPapeisMor,50)));
+$m('camLogin').addEventListener('click',()=>setTimeout(aplicarPapeisMor,500));
+$m('camLogout').addEventListener('click',()=>setTimeout(aplicarPapeisMor,150));
+aplicarPapeisMor();
+window.__morTeste={encomendaDoMorador,podeResponderRec,gerarIdMor,CATEGORIAS};
 })();
 </script>
 </body></html>
